@@ -44,11 +44,9 @@
     <span id="bannerCode">SYS::STANDBY</span>
   </div>
 
-  <!-- CLASSIFICA LIVE CON BARRE 10 STEP E MASCOTTE PIXEL -->
+  <!-- CLASSIFICA LIVE: CIRCUITO A 10 NODI IN CORSO -> BLOCCHI OBLIQUI DEDSEC AL 10/10 -->
   <main id="liveView">
-    <div id="leaderboardList" class="leaderboard-list">
-      <!-- Popolato dinamicamente via JS -->
-    </div>
+    <div id="leaderboardList" class="leaderboard-list"></div>
   </main>
 
   <!-- CLASSIFICA FINALE (solo quando stato_gioco = finita e rivela_classifica = TRUE) -->
@@ -79,6 +77,67 @@
     const TOTALE_STEP_DEFAULT = 10;
     let fineGiocoTarget = null;
     let classificaGiaMostrata = false;
+
+    const TEAM_COLORS = [
+      "#49E2B2", // Verde Menta ITS
+      "#1E7DD3", // Blu Elettrico ITS
+      "#E82888", // Magenta ITS
+      "#00F5D4", // Ciano Neon
+      "#FF9E00", // Ambra Cyber
+      "#9D4EDD", // Viola DedSec
+      "#80ED99", // Lime Digitale
+      "#4CC9F0", // Azzurro Ghiaccio
+      "#FF5D8F", // Rosa Corallo
+      "#FFD166", // Giallo Oro
+      "#3A86FF", // Blu Cobalto
+      "#2EC4B6"  // Turchese
+    ];
+
+    function buildTeamAvatarSVG(teamId, mainColor) {
+      const id = Number(teamId) || 1;
+      const hatType = id % 10;
+      const eyeType = Math.floor(id / 10) % 3;
+      const legType = id % 2;
+      const accentColor = TEAM_COLORS[(id * 5 + 3) % TEAM_COLORS.length];
+
+      const hats = [
+        "",
+        `<rect x="6" y="0" width="3" height="2" fill="${accentColor}"/><rect x="7" y="2" width="1" height="2" fill="#fff"/>`,
+        `<rect x="3" y="1" width="2" height="3" fill="${accentColor}"/><rect x="10" y="1" width="2" height="3" fill="${accentColor}"/>`,
+        `<rect x="4" y="1" width="7" height="2" fill="#ffd166"/><rect x="4" y="0" width="1" height="1" fill="#ffd166"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/><rect x="10" y="0" width="1" height="1" fill="#ffd166"/>`,
+        `<rect x="3" y="2" width="10" height="2" fill="${accentColor}"/><rect x="4" y="1" width="6" height="1" fill="${accentColor}"/>`,
+        `<rect x="6" y="0" width="3" height="4" fill="${accentColor}"/>`,
+        `<rect x="2" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="3" y="3" width="1" height="1" fill="#ff5d8f"/><rect x="11" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="11" y="3" width="1" height="1" fill="#ff5d8f"/>`,
+        `<rect x="3" y="2" width="9" height="1" fill="#fff"/><rect x="5" y="0" width="5" height="2" fill="#fff"/>`,
+        `<rect x="4" y="2" width="7" height="2" fill="${accentColor}"/><rect x="2" y="3" width="2" height="3" fill="#fff"/><rect x="11" y="3" width="2" height="3" fill="#fff"/>`,
+        `<rect x="5" y="1" width="5" height="3" fill="${accentColor}"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/>`
+      ];
+
+      const eyes = [
+        `<rect x="4" y="6" width="2" height="3" fill="#000"/><rect x="9" y="6" width="2" height="3" fill="#000"/>`,
+        `<rect x="3" y="6" width="9" height="2" fill="#000"/><rect x="4" y="6" width="3" height="1" fill="#fff"/><rect x="9" y="6" width="2" height="1" fill="#fff"/>`,
+        `<rect x="4" y="6" width="2" height="2" fill="#000"/><rect x="9" y="7" width="2" height="2" fill="#000"/>`
+      ];
+
+      const legs = legType === 0
+        ? `<rect x="4" y="12" width="2" height="2" fill="${mainColor}"/><rect x="9" y="12" width="2" height="2" fill="${mainColor}"/>`
+        : `<rect x="3" y="12" width="2" height="2" fill="${mainColor}"/><rect x="6" y="12" width="3" height="2" fill="${mainColor}"/><rect x="10" y="12" width="2" height="2" fill="${mainColor}"/>`;
+
+      return `
+        <svg class="pixel-avatar" viewBox="0 0 15 14" xmlns="http://www.w3.org/2000/svg">
+          ${hats[hatType]}
+          <rect x="2" y="4" width="11" height="8" fill="${mainColor}"/>
+          <g class="avatar-arms">
+            <rect x="0" y="6" width="2" height="4" fill="${mainColor}"/>
+            <rect x="13" y="6" width="2" height="4" fill="${mainColor}"/>
+          </g>
+          <g class="avatar-eyes">
+            ${eyes[eyeType]}
+          </g>
+          ${legs}
+        </svg>
+      `;
+    }
 
     const STATO_LABELS = {
       attesa: {
@@ -172,15 +231,17 @@
 
       container.innerHTML = ordinate.map((sq, index) => {
         const pos = index + 1;
+        const teamId = Number(sq.team || index + 1);
+        const teamColor = TEAM_COLORS[(teamId - 1) % TEAM_COLORS.length];
         const done = Math.min(totaleStep, Number(sq.concluse || 0));
-        const pct = Math.min(100, Math.max(2, (done / totaleStep) * 100));
+        const isComplete = done >= totaleStep;
 
         const invioRecente = sq.ultimo_invio && (now - Number(sq.ultimo_invio) < 12000);
         let runnerState = "state-idle";
         let rowExtraClass = pos === 1 && done > 0 ? "is-leader" : "";
-        let stateText = "ANALISI IN CORSO...";
+        let stateText = done === 0 ? "IN ATTESA DI PRIMO ACCESSO..." : "ANALISI IN CORSO...";
 
-        if (done >= totaleStep) {
+        if (isComplete) {
           runnerState = "state-win";
           rowExtraClass = "is-complete";
           stateText = "SISTEMA VIOLATO — TUTTI GLI STEP COMPLETATI!";
@@ -190,13 +251,46 @@
           stateText = "IDEA! INVIO RISPOSTA SUL NOTEBOOK...";
         }
 
-        let cellsHtml = "";
-        for (let i = 1; i <= totaleStep; i++) {
-          cellsHtml += `<div class="step-cell ${i <= done ? "done" : ""}"></div>`;
+        // Posizione precisa della mascotte:
+        // Se completa (10/10): all'estremità destra sopra il blocco 10
+        // Se in corso (0..9): allineata esattamente al nodo raggiunto sul circuito
+        let leftCss = "16px";
+        if (isComplete) {
+          leftCss = "calc(100% - 22px)";
+        } else if (done > 0) {
+          const nodeRatio = (done - 1) / (totaleStep - 1);
+          leftCss = `calc(16px + (100% - 32px) * ${nodeRatio.toFixed(4)})`;
         }
 
+        // Barra: Opzione A (blocchi obliqui 01..10) se 10/10, altrimenti Opzione C (circuito a 10 nodi)
+        let barHtml = "";
+        if (isComplete) {
+          let blocks = "";
+          for (let i = 1; i <= totaleStep; i++) {
+            const num = String(i).padStart(2, "0");
+            blocks += `<div class="dedsec-block" style="animation-delay:${i * 35}ms"><span>${num}</span></div>`;
+          }
+          barHtml = `<div class="dedsec-complete-bar">${blocks}</div>`;
+        } else {
+          const fillPct = done <= 1 ? 0 : ((done - 1) / (totaleStep - 1)) * 100;
+          let nodes = "";
+          for (let i = 1; i <= totaleStep; i++) {
+            const cls = i < done ? "done" : (i === done ? "current" : "");
+            nodes += `<div class="circuit-node ${cls}"></div>`;
+          }
+          barHtml = `
+            <div class="circuit-bar">
+              <div class="circuit-cable-bg"></div>
+              <div class="circuit-cable-fill" style="width: calc((100% - 20px) * ${(fillPct / 100).toFixed(4)});"></div>
+              ${nodes}
+            </div>
+          `;
+        }
+
+        const avatarSvg = buildTeamAvatarSVG(teamId, teamColor);
+
         return `
-          <div class="team-row ${rowExtraClass}">
+          <div class="team-row ${rowExtraClass}" style="--team-color: ${teamColor};">
             <div class="rank-num">#${String(pos).padStart(2, "0")}</div>
 
             <div class="team-info">
@@ -205,15 +299,11 @@
             </div>
 
             <div class="progress-track-wrapper">
-              <div class="pixel-runner ${runnerState}" style="left: ${pct}%;">
-                <div class="pixel-sprite">
-                  <span class="pixel-emote"></span>
-                  <span class="pixel-eyes"></span>
-                </div>
+              <div class="pixel-runner ${runnerState}" style="left: ${leftCss};">
+                <span class="pixel-emote"></span>
+                ${avatarSvg}
               </div>
-              <div class="progress-bar-bg">
-                ${cellsHtml}
-              </div>
+              ${barHtml}
             </div>
 
             <div class="step-counter">

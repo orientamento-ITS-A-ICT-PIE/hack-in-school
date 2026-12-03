@@ -30,7 +30,6 @@ body {
   padding: 18px 28px;
 }
 
-/* Effetto scanline sottile stile Watch Dogs */
 body::after {
   content: "";
   position: fixed;
@@ -39,7 +38,7 @@ body::after {
     to bottom,
     transparent 0px,
     transparent 3px,
-    rgba(0, 0, 0, 0.22) 4px
+    rgba(0, 0, 0, 0.2) 4px
   );
   pointer-events: none;
   z-index: 999;
@@ -77,7 +76,6 @@ body::after {
   font-weight: 900;
   letter-spacing: 3px;
   color: #fff;
-  position: relative;
   text-transform: uppercase;
   text-shadow: 2px 0 var(--its-magenta), -2px 0 var(--its-mint);
 }
@@ -115,28 +113,13 @@ body::after {
   height: 10px;
   border-radius: 50%;
   background: currentColor;
-  animation: pulseDot 1.2s infinite;
+  animation: pulseDot 1.6s infinite;
 }
 
-.status-attesa {
-  color: var(--its-blue);
-  background: rgba(30, 125, 211, 0.12);
-}
-
-.status-in_corso {
-  color: var(--its-mint);
-  background: rgba(73, 226, 178, 0.14);
-}
-
-.status-pausa {
-  color: #ffd166;
-  background: rgba(255, 209, 102, 0.14);
-}
-
-.status-finita {
-  color: var(--its-magenta);
-  background: rgba(232, 40, 136, 0.15);
-}
+.status-attesa { color: var(--its-blue); background: rgba(30, 125, 211, 0.12); }
+.status-in_corso { color: var(--its-mint); background: rgba(73, 226, 178, 0.14); }
+.status-pausa { color: #ffd166; background: rgba(255, 209, 102, 0.14); }
+.status-finita { color: var(--its-magenta); background: rgba(232, 40, 136, 0.15); }
 
 .round-pill {
   background: rgba(30, 125, 211, 0.18);
@@ -169,16 +152,16 @@ body::after {
   letter-spacing: 2px;
 }
 
-/* --- BANNER STATO EVENTO (ATTESA / PAUSA / FINITA) --- */
+/* --- BANNER STATO EVENTO --- */
 .event-overlay-banner {
   background: linear-gradient(90deg, rgba(30, 125, 211, 0.18), rgba(232, 40, 136, 0.18));
   border: 1px solid var(--its-mint);
-  padding: 14px 22px;
+  padding: 12px 22px;
   margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: 1px;
 }
 
@@ -190,51 +173,47 @@ body::after {
   display: none !important;
 }
 
-/* --- CLASSIFICA A RIGHE CON BARRE 10 STEP --- */
+/* --- RIGHE SQUADRE --- */
 .leaderboard-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .team-row {
+  --team-color: var(--its-blue);
   display: grid;
-  grid-template-columns: 56px 260px 1fr 95px;
+  grid-template-columns: 56px 265px 1fr 95px;
   align-items: center;
   gap: 16px;
   background: rgba(9, 14, 24, 0.92);
-  border: 1px solid rgba(30, 125, 211, 0.28);
-  border-left: 4px solid var(--its-blue);
-  padding: 12px 18px;
+  border: 1px solid rgba(127, 146, 176, 0.22);
+  border-left: 5px solid var(--team-color);
+  padding: 12px 18px 14px;
   position: relative;
   transition: transform 0.35s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .team-row.is-leader {
-  border-left-color: var(--its-mint);
-  box-shadow: 0 0 18px rgba(73, 226, 178, 0.15);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--team-color) 25%, transparent);
 }
 
 .team-row.is-complete {
-  border-color: var(--its-mint);
-  border-left-color: var(--its-mint);
-  background: linear-gradient(90deg, rgba(73, 226, 178, 0.1), rgba(9, 14, 24, 0.95));
+  border-color: var(--team-color);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team-color) 16%, #090e18), #090e18);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--team-color) 30%, transparent);
 }
 
 .team-row.is-idea {
-  border-color: var(--its-magenta);
-  box-shadow: 0 0 20px rgba(232, 40, 136, 0.3);
+  border-color: #ffd166;
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.25);
 }
 
 .rank-num {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 900;
-  color: var(--its-blue);
+  color: var(--team-color);
   text-align: center;
-}
-
-.team-row.is-leader .rank-num {
-  color: var(--its-mint);
 }
 
 .team-info {
@@ -255,56 +234,26 @@ body::after {
 .team-state-tag {
   font-size: 0.72rem;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 3px;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
 .team-row.is-idea .team-state-tag {
-  color: var(--its-magenta);
+  color: #ffd166;
   font-weight: 700;
 }
 
 .team-row.is-complete .team-state-tag {
-  color: var(--its-mint);
+  color: var(--team-color);
   font-weight: 700;
-}
-
-/* --- TRACK E BARRA A 10 STEP --- */
-.progress-track-wrapper {
-  position: relative;
-  padding-top: 28px; /* spazio sopra la barra per far camminare l'omino */
-}
-
-.progress-bar-bg {
-  height: 22px;
-  background: #020408;
-  border: 1px solid rgba(73, 226, 178, 0.35);
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 3px;
-  padding: 3px;
-}
-
-.step-cell {
-  background: rgba(30, 125, 211, 0.12);
-  border: 1px solid rgba(30, 125, 211, 0.2);
-  transition: background 0.3s ease, box-shadow 0.3s ease;
-}
-
-.step-cell.done {
-  background: linear-gradient(180deg, var(--its-mint), var(--its-blue));
-  border-color: var(--its-mint);
-  box-shadow: 0 0 8px rgba(73, 226, 178, 0.6);
 }
 
 .step-counter {
   text-align: right;
   font-size: 1.15rem;
   font-weight: 800;
-  color: var(--its-mint);
+  color: var(--team-color);
 }
 
 .step-counter span {
@@ -312,123 +261,165 @@ body::after {
   color: var(--text-muted);
 }
 
-/* --- MASCOTTE PIXEL MINIMAL (STILE CLAUDE CODE) --- */
+/* --- WRAPPER AVANZAMENTO --- */
+.progress-track-wrapper {
+  position: relative;
+  height: 54px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* --- OPZIONE C (IN CORSO): CIRCUITO HACKER A 10 NODI --- */
+.circuit-bar {
+  height: 22px;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+}
+
+.circuit-cable-bg {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  background: #152238;
+  z-index: 1;
+}
+
+.circuit-cable-fill {
+  position: absolute;
+  left: 10px;
+  height: 3px;
+  background: var(--team-color);
+  box-shadow: 0 0 8px var(--team-color);
+  z-index: 2;
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.circuit-node {
+  width: 12px;
+  height: 12px;
+  background: #070b12;
+  border: 2px solid #2b3f63;
+  z-index: 3;
+  transition: all 0.3s ease;
+}
+
+.circuit-node.done {
+  background: var(--team-color);
+  border-color: #ffffff;
+  box-shadow: 0 0 6px var(--team-color);
+}
+
+.circuit-node.current {
+  width: 15px;
+  height: 15px;
+  background: var(--team-color);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 12px var(--team-color);
+}
+
+/* --- OPZIONE A (COMPLETATA 10/10): BLOCCHI OBLIQUI DEDSEC 01..10 --- */
+.dedsec-complete-bar {
+  height: 24px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+  padding: 0 6px;
+}
+
+.dedsec-block {
+  background: var(--team-color);
+  color: #000000;
+  font-weight: 900;
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: skewX(-18deg);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--team-color) 70%, transparent);
+  animation: blockReveal 0.45s ease backwards;
+}
+
+.dedsec-block span {
+  transform: skewX(18deg); /* raddrizza il numero dentro il blocco obliquo */
+}
+
+@keyframes blockReveal {
+  from { opacity: 0.2; transform: skewX(-18deg) scaleY(0.4); }
+  to { opacity: 1; transform: skewX(-18deg) scaleY(1); }
+}
+
+/* --- MASCOTTE PIXEL MINIMALISTA --- */
 .pixel-runner {
   position: absolute;
-  top: -2px;
+  bottom: 18px; /* appoggiata sul cavo circuito durante la corsa */
   transform: translateX(-50%);
   transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-  width: 30px;
-  height: 26px;
+  width: 32px;
+  height: 30px;
   pointer-events: none;
   z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
-.pixel-sprite {
-  position: relative;
-  width: 24px;
-  height: 15px;
-  margin: 4px auto 0;
-  background: var(--its-blue);
-  border-radius: 2px;
-  transition: background-color 0.3s ease;
+/* Quando completato (10/10), la barra DedSec è alta 24px */
+.pixel-runner.state-win {
+  bottom: 24px;
 }
 
-/* Braccine laterali stile blocchi pixel */
-.pixel-sprite::before {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: -3px;
+.pixel-avatar {
   width: 30px;
-  height: 6px;
-  background: inherit;
-  border-radius: 1px;
-  transition: transform 0.3s ease, top 0.3s ease;
+  height: 28px;
+  overflow: visible;
+  shape-rendering: crispEdges;
 }
 
-/* Zampette pixel sotto */
-.pixel-sprite::after {
-  content: "";
-  position: absolute;
-  bottom: -4px;
-  left: 4px;
-  width: 4px;
-  height: 4px;
-  background: inherit;
-  box-shadow: 12px 0 0 currentColor;
-  color: var(--its-blue);
-  transition: color 0.3s ease;
-}
-
-/* Occhietti minimalisti nitidi */
-.pixel-eyes {
-  position: absolute;
-  top: 5px;
-  left: 6px;
-  width: 3px;
-  height: 4px;
-  background: #000;
-  box-shadow: 9px 0 0 #000;
-}
-
-/* Badge sopra la testa (solo per stato IDEA o WIN) */
 .pixel-emote {
   position: absolute;
-  top: -11px;
+  top: -13px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   line-height: 1;
   opacity: 0;
+  pointer-events: none;
 }
 
-/* STATO 1: IDLE (fermo, sbatte solo gli occhi ogni tanto) */
-.pixel-runner.state-idle .pixel-sprite {
-  background: var(--its-blue);
-}
-.pixel-runner.state-idle .pixel-sprite::after {
-  color: var(--its-blue);
-}
-.pixel-runner.state-idle .pixel-eyes {
-  animation: claudeBlink 4s infinite;
+.pixel-runner.state-idle .avatar-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: claudeBlink 4.2s infinite;
 }
 
-/* STATO 2: IDEA (ha appena inviato una risposta! Colore magenta + saltello singolo morbido) */
-.pixel-runner.state-idea .pixel-sprite {
-  background: var(--its-magenta);
+.pixel-runner.state-idea .pixel-avatar {
   animation: claudeHop 1.1s ease-in-out infinite;
-}
-.pixel-runner.state-idea .pixel-sprite::after {
-  color: var(--its-magenta);
-}
-.pixel-runner.state-idea .pixel-sprite::before {
-  top: 2px;
 }
 .pixel-runner.state-idea .pixel-emote {
   opacity: 1;
-  color: var(--its-mint);
-  content: "!";
 }
 .pixel-runner.state-idea .pixel-emote::after {
-  content: "!";
+  content: "💡";
+  font-size: 12px;
 }
 
-/* STATO 3: WIN (10/10 completati! Verde menta + braccia alzate + dondolio dolce) */
-.pixel-runner.state-win .pixel-sprite {
-  background: var(--its-mint);
-  animation: claudeCelebrate 1.4s ease-in-out infinite;
+.pixel-runner.state-win .pixel-avatar {
+  animation: claudeCelebrate 1.5s ease-in-out infinite;
 }
-.pixel-runner.state-win .pixel-sprite::after {
-  color: var(--its-mint);
-}
-.pixel-runner.state-win .pixel-sprite::before {
-  top: -2px;
+.pixel-runner.state-win .avatar-arms {
+  transform: translateY(-3px);
 }
 .pixel-runner.state-win .pixel-emote {
   opacity: 1;
-  color: var(--its-magenta);
+  color: var(--team-color);
 }
 .pixel-runner.state-win .pixel-emote::after {
   content: "★";
@@ -441,13 +432,13 @@ body::after {
 
 @keyframes claudeHop {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
+  50% { transform: translateY(-5px); }
 }
 
 @keyframes claudeCelebrate {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
-  25% { transform: translateY(-3px) rotate(-4deg); }
-  75% { transform: translateY(-3px) rotate(4deg); }
+  25% { transform: translateY(-3px) rotate(-5deg); }
+  75% { transform: translateY(-3px) rotate(5deg); }
 }
 
 @keyframes pulseDot {
@@ -515,4 +506,3 @@ body::after {
   padding: 2px 6px;
   border-radius: 3px;
 }
-
