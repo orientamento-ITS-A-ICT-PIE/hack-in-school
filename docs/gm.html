@@ -1,124 +1,194 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HACK/IN/SCHOOL - GM Monitor</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HACK/IN/SCHOOL — Monitor Regia GM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/gm.css" />
 </head>
 <body>
-  <header>
-    <h1>HACK/IN/SCHOOL // MONITOR CENTRALE</h1>
-    <div>
-      Stato: <strong id="gm-stato">CARICAMENTO</strong> |
-      Round aperto: <strong id="gm-round">-</strong> |
-      Timer: <strong id="gm-timer">--:--:--</strong>
-      <span id="gm-reconnecting" style="display:none; font-weight:bold;"> [⚠️ Riconnessione...]</span>
-      <span id="gm-paused" style="display:none; font-weight:bold;"> [⏸ PAUSA]</span>
+
+  <!-- HEADER PRINCIPALE -->
+  <header class="gm-header">
+    <div class="brand-box">
+      <img src="assets/logo-its.png" alt="ITS Academy ICT Piemonte" class="brand-logo" />
+      <div class="brand-titles">
+        <h1>HACK/IN/SCHOOL</h1>
+        <div class="subtitle">ITS ACADEMY ICT PIEMONTE // LIVE OPERATIONS MONITOR</div>
+      </div>
     </div>
-    <small>Tasti: [F] Schermo intero | [SPAZIO] Pausa/Riprendi animazione</small>
+
+    <div class="hud-status">
+      <div id="statusBadge" class="status-badge status-attesa">
+        <span class="status-dot"></span>
+        <span id="statusText">IN ATTESA</span>
+      </div>
+
+      <div class="round-pill">
+        ROUND <span id="roundNum">0</span>
+      </div>
+
+      <div class="timer-box">
+        <div class="timer-label">TEMPO RIMANENTE</div>
+        <div id="timerDisplay" class="timer-value">--:--</div>
+      </div>
+    </div>
   </header>
 
-  <hr>
+  <!-- BANNER STATO EVENTO (visibile quando non è in_corso o per annunci) -->
+  <div id="eventBanner" class="event-overlay-banner">
+    <span id="bannerMsg"><strong>[SISTEMA PRONTO]</strong> In attesa dell'avvio ufficiale della simulazione...</span>
+    <span id="bannerCode">SYS::STANDBY</span>
+  </div>
 
-  <!-- Vista 1: Attesa -->
-  <section id="gm-view-attesa" style="display:none;">
-    <h2>⚠️ INTRUSIONE RILEVATA — MESSAGGIO DA OMBRA</h2>
-    <p>I sistemi dell'istituto sono sotto il nostro controllo. Avete 120 minuti per decifrare le chiavi di accesso prima del blocco definitivo.</p>
-    <p><em>In attesa del segnale di avvio...</em></p>
+  <!-- CLASSIFICA LIVE CON BARRE 10 STEP E OMINI PIXEL ART -->
+  <main id="liveView">
+    <div id="leaderboardList" class="leaderboard-list">
+      <!-- Popolato dinamicamente via JS -->
+    </div>
+  </main>
+
+  <!-- CLASSIFICA FINALE (rivela_classifica = TRUE) -->
+  <section id="finalView" class="final-panel hidden">
+    <h2 class="final-title">// CLASSIFICA FINALE — HACK/IN/SCHOOL //</h2>
+    <table class="final-table">
+      <thead>
+        <tr>
+          <th>POS</th>
+          <th>UNITÀ OPERATIVA</th>
+          <th>STEP COMPLETATI</th>
+          <th>FLAG BONUS</th>
+          <th>PUNTEGGIO TOTALE</th>
+        </tr>
+      </thead>
+      <tbody id="finalTableBody"></tbody>
+    </table>
   </section>
 
-  <!-- Vista 2 & 3: In corso / Finito -->
-  <section id="gm-view-griglia" style="display:none;">
-    <h2 id="gm-griglia-titolo">OPERAZIONE IN CORSO</h2>
-    <div id="gm-squadre-grid"></div>
-  </section>
-
-  <!-- Vista 4: Classifica Finale -->
-  <section id="gm-view-classifica" style="display:none;">
-    <h2>CLASSIFICA FINALE</h2>
-    <div id="gm-podio"></div>
-    <hr>
-    <ol id="gm-classifica-lista"></ol>
-  </section>
+  <footer class="gm-footer-hint">
+    <div>NODI ATTIVI: <span id="activeTeamsCount">0</span> // AGGIORNAMENTO TELEMETRIA: 5s</div>
+    <div>SCORCIATOIE REGIA: <span class="kbd">F</span> SCHERMO INTERO &nbsp;|&nbsp; <span class="kbd">SPAZIO</span> AGGIORNA ORA</div>
+  </footer>
 
   <script src="assets/config.js"></script>
   <script src="assets/api.js"></script>
   <script>
-    let lastLiveData = null;
-    let fineGiocoTs = null;
-    let classificaCaricata = false;
-    let isPaused = false;
+    const TOTALE_STEP_DEFAULT = 10;
+    let fineGiocoTarget = null;
+    let classificaGiaMostrata = false;
 
-    function showGmView(viewId) {
-      ["gm-view-attesa", "gm-view-griglia", "gm-view-classifica"].forEach(id => {
-        document.getElementById(id).style.display = (id === viewId) ? "block" : "none";
+    const STATO_LABELS = {
+      attesa: {
+        badge: "IN ATTESA",
+        cls: "status-attesa",
+        banner: "<strong>[STANDBY]</strong> Le squadre stanno collegando i terminali. La sfida partirà a breve.",
+        code: "SYS::WAIT_START"
+      },
+      in_corso: {
+        badge: "SFIDA IN CORSO",
+        cls: "status-in_corso",
+        banner: "<strong>[OPERAZIONE ATTIVA]</strong> Risolvi i 10 step sul NoteBook e invia i frammenti!",
+        code: "SYS::LIVE_BREACH"
+      },
+      pausa: {
+        badge: "IN PAUSA",
+        cls: "status-pausa",
+        banner: "<strong>[SISTEMA SOSPESO]</strong> Invio risposte temporaneamente bloccato dalla regia.",
+        code: "SYS::PAUSED"
+      },
+      finita: {
+        badge: "SFIDA TERMINATA",
+        cls: "status-finita",
+        banner: "<strong>[TEMPO SCADUTO]</strong> Operazione conclusa! Calcolo dei punteggi finali in corso...",
+        code: "SYS::LOCKED"
+      }
+    };
+
+    function aggiornaTimer() {
+      const el = document.getElementById("timerDisplay");
+      if (!fineGiocoTarget) {
+        el.textContent = "--:--";
+        return;
+      }
+      const diff = fineGiocoTarget - Date.now();
+      if (diff <= 0) {
+        el.textContent = "00:00";
+        return;
+      }
+      const min = Math.floor(diff / 60000);
+      const sec = Math.floor((diff % 60000) / 1000);
+      el.textContent = String(min).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+    }
+
+    function renderLeaderboard(squadre, totaleStep) {
+      const container = document.getElementById("leaderboardList");
+      const now = Date.now();
+
+      // Ordina per step completati (decrescente), poi per numero squadra
+      const ordinate = [...squadre].sort((a, b) => {
+        if (b.concluse !== a.concluse) return b.concluse - a.concluse;
+        return a.team - b.team;
       });
-    }
 
-    async function pollLive() {
-      if (isPaused) return;
+      document.getElementById("activeTeamsCount").textContent = ordinate.length;
 
-      try {
-        const res = await callApi({ action: "live" });
-        document.getElementById("gm-reconnecting").style.display = "none";
+      container.innerHTML = ordinate.map((sq, index) => {
+        const pos = index + 1;
+        const done = Math.min(totaleStep, Number(sq.concluse || 0));
+        const pct = Math.min(100, Math.max(2, (done / totaleStep) * 100));
 
-        if (!res.ok) return;
+        // Determina stato omino pixel art:
+        // 1. win: completati tutti gli step (10/10)
+        // 2. idea: inviata una risposta negli ultimi 12 secondi
+        // 3. idle: fermo in attesa/analisi
+        const invioRecente = sq.ultimo_invio && (now - Number(sq.ultimo_invio) < 12000);
+        let runnerState = "state-idle";
+        let rowExtraClass = pos === 1 && done > 0 ? "is-leader" : "";
+        let stateText = "ANALISI IN CORSO...";
 
-        lastLiveData = res.data;
-        renderLive(res.data);
-      } catch (err) {
-        // Mantiene ultimo stato noto e mostra piccolo avviso
-        document.getElementById("gm-reconnecting").style.display = "inline";
-      }
-    }
-
-    async function renderLive(data) {
-      document.getElementById("gm-stato").textContent = data.stato_gioco.toUpperCase();
-      document.getElementById("gm-round").textContent = data.round_aperto;
-      fineGiocoTs = data.fine_gioco ? new Date(data.fine_gioco).getTime() : null;
-
-      // Caso 4: Rivela classifica attivo
-      if (data.rivela) {
-        showGmView("gm-view-classifica");
-        if (!classificaCaricata) {
-          await caricaClassificaFinale();
+        if (done >= totaleStep) {
+          runnerState = "state-win";
+          rowExtraClass = "is-complete";
+          stateText = "SISTEMA VIOLATO — TUTTI GLI STEP COMPLETATI!";
+        } else if (invioRecente) {
+          runnerState = "state-idea";
+          rowExtraClass += " is-idea";
+          stateText = "IDEA! INVIO RISPOSTA SUL NOTEBOOK...";
         }
-        return;
-      } else {
-        classificaCaricata = false;
-      }
 
-      // Caso 1: Attesa
-      if (data.stato_gioco === "attesa") {
-        showGmView("gm-view-attesa");
-        return;
-      }
+        // Genera le 10 tacche della barra
+        let cellsHtml = "";
+        for (let i = 1; i <= totaleStep; i++) {
+          cellsHtml += `<div class="step-cell ${i <= done ? "done" : ""}"></div>`;
+        }
 
-      // Caso 2 & 3: In corso o Finito (griglia congelata)
-      showGmView("gm-view-griglia");
-      document.getElementById("gm-griglia-titolo").textContent =
-        data.stato_gioco === "finito" ? "TEMPO SCADUTO — GRIGLIA CONGELATA" : "OPERAZIONE IN CORSO";
+        return `
+          <div class="team-row ${rowExtraClass}">
+            <div class="rank-num">#${String(pos).padStart(2, "0")}</div>
 
-      renderGrigliaSquadre(data.squadre);
-    }
+            <div class="team-info">
+              <div class="team-name">${sq.nome}</div>
+              <div class="team-state-tag">${stateText}</div>
+            </div>
 
-    function renderGrigliaSquadre(squadre) {
-      const grid = document.getElementById("gm-squadre-grid");
-      let html = "";
+            <div class="progress-track-wrapper">
+              <div class="pixel-runner ${runnerState}" style="left: ${pct}%;">
+                <div class="pixel-sprite"></div>
+              </div>
+              <div class="progress-bar-bg">
+                ${cellsHtml}
+              </div>
+            </div>
 
-      squadre.forEach(sq => {
-        const fatte = Math.min(5, Math.max(0, Number(sq.concluse || 0)));
-        const indicatori = "■ ".repeat(fatte) + "□ ".repeat(5 - fatte);
-
-        html += `
-          <div style="border: 1px solid black; padding: 6px; margin-bottom: 6px; display: inline-block; width: 220px; margin-right: 6px;">
-            <strong>${escapeHtml(sq.nome)}</strong><br>
-            <span>${indicatori.trim()} (${fatte}/5)</span>
+            <div class="step-counter">
+              ${done}<span>/${totaleStep}</span>
+            </div>
           </div>
         `;
-      });
-
-      grid.innerHTML = html;
+      }).join("");
     }
 
     async function caricaClassificaFinale() {
@@ -126,52 +196,70 @@
         const res = await callApi({ action: "finale" });
         if (!res.ok) return;
 
-        classificaCaricata = true;
-        const lista = res.data.classifica; // già ordinata dal 1° all'ultimo
+        document.getElementById("liveView").classList.add("hidden");
+        document.getElementById("finalView").classList.remove("hidden");
 
-        // Mostra dall'ultimo al primo come richiesto dal brief
-        const dalFondo = [...lista].reverse();
-        const listaEl = document.getElementById("gm-classifica-lista");
-        listaEl.innerHTML = dalFondo.map(item =>
-          `<li value="${item.posizione}">
-            <strong>#${item.posizione} ${escapeHtml(item.nome)}</strong> —
-            ${item.punti} pt (Sfide: ${item.concluse}/5, Bonus: ${item.bonus})
-          </li>`
-        ).join("");
-
-        // Podio (top 3)
-        const top3 = lista.slice(0, 3);
-        const podioEl = document.getElementById("gm-podio");
-        podioEl.innerHTML = "<h3>PODIO</h3>" + top3.map(p =>
-          `<div><strong>${p.posizione}° POSTO:</strong> ${escapeHtml(p.nome)} (${p.punti} pt)</div>`
-        ).join("");
-      } catch (err) {
-        document.getElementById("gm-reconnecting").style.display = "inline";
+        const tbody = document.getElementById("finalTableBody");
+        tbody.innerHTML = res.data.classifica.map(r => {
+          const podCls = r.posizione <= 3 ? `podium-${r.posizione}` : "";
+          return `
+            <tr class="${podCls}">
+              <td>#${r.posizione}</td>
+              <td>${r.nome}</td>
+              <td>${r.concluse} / 10</td>
+              <td>+${r.bonus}</td>
+              <td><strong>${r.punti} PT</strong></td>
+            </tr>
+          `;
+        }).join("");
+        classificaGiaMostrata = true;
+      } catch (e) {
+        console.error("Errore caricamento classifica finale:", e);
       }
     }
 
-    // Aggiornamento timer ogni secondo
-    setInterval(() => {
-      const timerEl = document.getElementById("gm-timer");
-      if (!lastLiveData || lastLiveData.stato_gioco === "attesa" || !fineGiocoTs) {
-        timerEl.textContent = "--:--:--";
-        return;
-      }
-      if (lastLiveData.stato_gioco === "finito") {
-        timerEl.textContent = "00:00:00";
-        return;
-      }
+    async function aggiornaLive() {
+      try {
+        const res = await callApi({ action: "live" });
+        if (!res.ok) return;
 
-      const diff = Math.max(0, fineGiocoTs - Date.now());
-      const ore = String(Math.floor(diff / 3600000)).padStart(2, "0");
-      const min = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
-      const sec = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
-      timerEl.textContent = `${ore}:${min}:${sec}`;
-    }, 1000);
+        const d = res.data;
+        const statoKey = STATO_LABELS[d.stato_gioco] ? d.stato_gioco : "attesa";
+        const info = STATO_LABELS[statoKey];
 
-    // Comandi da tastiera: F = fullscreen, Spazio = pausa
+        // Aggiorna badge header
+        const badge = document.getElementById("statusBadge");
+        badge.className = "status-badge " + info.cls;
+        document.getElementById("statusText").textContent = info.badge;
+        document.getElementById("roundNum").textContent = d.round_aperto;
+
+        // Aggiorna banner stato
+        document.getElementById("bannerMsg").innerHTML = info.banner;
+        document.getElementById("bannerCode").textContent = info.code;
+
+        // Timer
+        fineGiocoTarget = d.fine_gioco ? new Date(d.fine_gioco).getTime() : null;
+
+        // Rivela classifica finale se attivo
+        if (d.rivela) {
+          if (!classificaGiaMostrata) await caricaClassificaFinale();
+          return;
+        } else {
+          classificaGiaMostrata = false;
+          document.getElementById("finalView").classList.add("hidden");
+          document.getElementById("liveView").classList.remove("hidden");
+        }
+
+        const totaleStep = Number(d.totale_step || TOTALE_STEP_DEFAULT);
+        renderLeaderboard(d.squadre, totaleStep);
+      } catch (err) {
+        console.error("Errore polling GM:", err);
+      }
+    }
+
+    // Scorciatoie tastiera regia: F = Fullscreen, Spazio = Refresh immediato
     document.addEventListener("keydown", (e) => {
-      if (e.key === "f" || e.key === "F") {
+      if (e.key.toLowerCase() === "f") {
         if (!document.fullscreenElement) {
           document.documentElement.requestFullscreen().catch(() => {});
         } else {
@@ -179,22 +267,13 @@
         }
       } else if (e.code === "Space") {
         e.preventDefault();
-        isPaused = !isPaused;
-        document.getElementById("gm-paused").style.display = isPaused ? "inline" : "none";
+        aggiornaLive();
       }
     });
 
-    function escapeHtml(str) {
-      if (!str) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    pollLive();
-    setInterval(pollLive, window.CONFIG.POLL_LIVE_MS || 5000);
+    setInterval(aggiornaTimer, 1000);
+    setInterval(aggiornaLive, 5000);
+    aggiornaLive();
   </script>
 </body>
 </html>

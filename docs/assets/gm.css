@@ -1,0 +1,472 @@
+:root {
+  --its-mint: #49E2B2;
+  --its-blue: #1E7DD3;
+  --its-magenta: #E82888;
+  --its-black: #000000;
+  --panel-bg: #070b12;
+  --panel-border: rgba(30, 125, 211, 0.35);
+  --text-main: #f4f7fb;
+  --text-muted: #7f92b0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--its-black);
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(30, 125, 211, 0.14), transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(232, 40, 136, 0.12), transparent 40%),
+    linear-gradient(rgba(73, 226, 178, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(73, 226, 178, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  color: var(--text-main);
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding: 18px 28px;
+}
+
+/* Effetto scanline sottile stile Watch Dogs */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.22) 4px
+  );
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* --- HEADER --- */
+.gm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(7, 11, 18, 0.9);
+  border: 1px solid var(--panel-border);
+  border-left: 5px solid var(--its-mint);
+  padding: 14px 24px;
+  margin-bottom: 18px;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  box-shadow: 0 0 25px rgba(30, 125, 211, 0.15);
+}
+
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.brand-logo {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(73, 226, 178, 0.35));
+}
+
+.brand-titles h1 {
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #fff;
+  position: relative;
+  text-transform: uppercase;
+  text-shadow: 2px 0 var(--its-magenta), -2px 0 var(--its-mint);
+}
+
+.brand-titles .subtitle {
+  font-size: 0.78rem;
+  color: var(--its-mint);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* --- STATO & TIMER --- */
+.hud-status {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.status-badge {
+  padding: 8px 16px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulseDot 1.2s infinite;
+}
+
+.status-attesa {
+  color: var(--its-blue);
+  background: rgba(30, 125, 211, 0.12);
+}
+
+.status-in_corso {
+  color: var(--its-mint);
+  background: rgba(73, 226, 178, 0.14);
+}
+
+.status-pausa {
+  color: #ffd166;
+  background: rgba(255, 209, 102, 0.14);
+}
+
+.status-finita {
+  color: var(--its-magenta);
+  background: rgba(232, 40, 136, 0.15);
+}
+
+.round-pill {
+  background: rgba(30, 125, 211, 0.18);
+  border: 1px solid var(--its-blue);
+  color: #fff;
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.timer-box {
+  background: #03060a;
+  border: 1px solid var(--its-magenta);
+  padding: 6px 18px;
+  text-align: right;
+  box-shadow: inset 0 0 12px rgba(232, 40, 136, 0.25);
+}
+
+.timer-label {
+  font-size: 0.65rem;
+  color: var(--its-magenta);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.timer-value {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 2px;
+}
+
+/* --- BANNER STATO EVENTO (ATTESA / PAUSA / FINITA) --- */
+.event-overlay-banner {
+  background: linear-gradient(90deg, rgba(30, 125, 211, 0.18), rgba(232, 40, 136, 0.18));
+  border: 1px solid var(--its-mint);
+  padding: 14px 22px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.05rem;
+  letter-spacing: 1px;
+}
+
+.event-overlay-banner strong {
+  color: var(--its-mint);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* --- CLASSIFICA A RIGHE CON BARRE 10 STEP --- */
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.team-row {
+  display: grid;
+  grid-template-columns: 56px 260px 1fr 95px;
+  align-items: center;
+  gap: 16px;
+  background: rgba(9, 14, 24, 0.92);
+  border: 1px solid rgba(30, 125, 211, 0.28);
+  border-left: 4px solid var(--its-blue);
+  padding: 12px 18px;
+  position: relative;
+  transition: transform 0.35s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.team-row.is-leader {
+  border-left-color: var(--its-mint);
+  box-shadow: 0 0 18px rgba(73, 226, 178, 0.15);
+}
+
+.team-row.is-complete {
+  border-color: var(--its-mint);
+  border-left-color: var(--its-mint);
+  background: linear-gradient(90deg, rgba(73, 226, 178, 0.1), rgba(9, 14, 24, 0.95));
+}
+
+.team-row.is-idea {
+  border-color: var(--its-magenta);
+  box-shadow: 0 0 20px rgba(232, 40, 136, 0.3);
+}
+
+.rank-num {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--its-blue);
+  text-align: center;
+}
+
+.team-row.is-leader .rank-num {
+  color: var(--its-mint);
+}
+
+.team-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.team-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-state-tag {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.team-row.is-idea .team-state-tag {
+  color: var(--its-magenta);
+  font-weight: 700;
+}
+
+.team-row.is-complete .team-state-tag {
+  color: var(--its-mint);
+  font-weight: 700;
+}
+
+/* --- TRACK E BARRA A 10 STEP --- */
+.progress-track-wrapper {
+  position: relative;
+  padding-top: 28px; /* spazio sopra la barra per far camminare l'omino */
+}
+
+.progress-bar-bg {
+  height: 22px;
+  background: #020408;
+  border: 1px solid rgba(73, 226, 178, 0.35);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  padding: 3px;
+}
+
+.step-cell {
+  background: rgba(30, 125, 211, 0.12);
+  border: 1px solid rgba(30, 125, 211, 0.2);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.step-cell.done {
+  background: linear-gradient(180deg, var(--its-mint), var(--its-blue));
+  border-color: var(--its-mint);
+  box-shadow: 0 0 8px rgba(73, 226, 178, 0.6);
+}
+
+.step-counter {
+  text-align: right;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--its-mint);
+}
+
+.step-counter span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* --- OMINO PIXEL ART ANIMATO (3 STATI: idle, idea, win) --- */
+.pixel-runner {
+  position: absolute;
+  top: 0px;
+  transform: translateX(-50%);
+  transition: left 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 24px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Disegno pixel-art tramite box-shadow su un pixel 3x3 */
+.pixel-sprite {
+  width: 3px;
+  height: 3px;
+  background: transparent;
+  position: relative;
+  left: 6px;
+  top: 4px;
+}
+
+/* STATO 1: IDLE (fermo, respiro leggero, cappuccio ciano/blu ITS) */
+.pixel-runner.state-idle .pixel-sprite {
+  animation: idleBreath 1.4s steps(2) infinite;
+  box-shadow:
+    /* Cappuccio / Testa */
+    3px 0px #1E7DD3, 6px 0px #1E7DD3, 9px 0px #1E7DD3,
+    0px 3px #1E7DD3, 3px 3px #ffe0bd, 6px 3px #000, 9px 3px #ffe0bd,
+    3px 6px #ffe0bd, 6px 6px #ffe0bd, 9px 6px #ffe0bd,
+    /* Giacca DedSec / ITS */
+    3px 9px #49E2B2, 6px 9px #1E7DD3, 9px 9px #49E2B2,
+    0px 12px #1E7DD3, 3px 12px #49E2B2, 6px 12px #49E2B2, 9px 12px #1E7DD3,
+    3px 15px #1E7DD3, 6px 15px #1E7DD3, 9px 15px #1E7DD3,
+    /* Gambe ferme */
+    3px 18px #7f92b0, 9px 18px #7f92b0,
+    3px 21px #fff, 9px 21px #fff;
+}
+
+/* STATO 2: IDEA (ha appena inviato una risposta! Lampadina + salto) */
+.pixel-runner.state-idea .pixel-sprite {
+  animation: ideaJump 0.45s steps(2) infinite;
+  box-shadow:
+    /* Lampadina accesa sopra la testa */
+    6px -9px #ffd166, 3px -6px #ffd166, 6px -6px #fff, 9px -6px #ffd166,
+    /* Testa */
+    3px 0px #E82888, 6px 0px #E82888, 9px 0px #E82888,
+    3px 3px #ffe0bd, 6px 3px #000, 9px 3px #ffe0bd,
+    3px 6px #ffe0bd, 6px 6px #ffe0bd, 9px 6px #ffe0bd,
+    /* Braccia alzate */
+    0px 6px #ffe0bd, 12px 6px #ffe0bd,
+    0px 9px #E82888, 3px 9px #49E2B2, 6px 9px #E82888, 9px 9px #49E2B2, 12px 9px #E82888,
+    3px 12px #49E2B2, 6px 12px #49E2B2, 9px 12px #49E2B2,
+    /* Gambe */
+    3px 15px #fff, 9px 15px #fff,
+    0px 18px #49E2B2, 12px 18px #49E2B2;
+}
+
+/* STATO 3: WIN (10/10 completati! Esulta con coriandoli magenta/menta) */
+.pixel-runner.state-win .pixel-sprite {
+  animation: winCheer 0.35s steps(2) infinite;
+  box-shadow:
+    /* Coriandoli */
+    0px -9px #E82888, 12px -9px #49E2B2, 6px -12px #ffd166,
+    /* Testa */
+    3px 0px #49E2B2, 6px 0px #49E2B2, 9px 0px #49E2B2,
+    3px 3px #ffe0bd, 6px 3px #000, 9px 3px #ffe0bd,
+    3px 6px #ffe0bd, 6px 6px #E82888, 9px 6px #ffe0bd,
+    /* Braccia a V di vittoria */
+    -3px 3px #ffe0bd, 15px 3px #ffe0bd,
+    0px 6px #49E2B2, 12px 6px #49E2B2,
+    3px 9px #49E2B2, 6px 9px #E82888, 9px 9px #49E2B2,
+    3px 12px #49E2B2, 6px 12px #49E2B2, 9px 12px #49E2B2,
+    /* Gambe che saltano */
+    0px 15px #fff, 12px 15px #fff,
+    0px 18px #49E2B2, 12px 18px #49E2B2;
+}
+
+@keyframes idleBreath {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(1px); }
+}
+
+@keyframes ideaJump {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes winCheer {
+  0%, 100% { transform: translateY(0px) scaleX(1); }
+  50% { transform: translateY(-5px) scaleX(-1); }
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+/* --- CLASSIFICA FINALE RIVELATA (PODIO) --- */
+.final-panel {
+  background: rgba(7, 11, 18, 0.96);
+  border: 2px solid var(--its-magenta);
+  padding: 26px;
+  box-shadow: 0 0 40px rgba(232, 40, 136, 0.3);
+}
+
+.final-title {
+  font-size: 1.8rem;
+  color: var(--its-mint);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  margin-bottom: 18px;
+  text-align: center;
+  text-shadow: 2px 0 var(--its-magenta);
+}
+
+.final-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.final-table th {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 2px solid var(--its-blue);
+  color: var(--its-mint);
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.final-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(30, 125, 211, 0.25);
+  font-size: 1.05rem;
+}
+
+.final-table tr.podium-1 td { color: #ffd166; font-weight: 900; font-size: 1.2rem; }
+.final-table tr.podium-2 td { color: var(--its-mint); font-weight: 800; }
+.final-table tr.podium-3 td { color: var(--its-blue); font-weight: 800; }
+
+/* --- BARRA COMANDI RAPIDI GM IN BASSO --- */
+.gm-footer-hint {
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border-top: 1px solid rgba(30, 125, 211, 0.25);
+  padding-top: 10px;
+}
+
+.kbd {
+  background: #10192b;
+  border: 1px solid var(--its-blue);
+  color: var(--its-mint);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
