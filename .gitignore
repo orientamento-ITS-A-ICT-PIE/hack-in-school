@@ -1,0 +1,5 @@
+squadre.csv
+sfide.csv
+qr_generati/
+*.env
+.DS_Store
