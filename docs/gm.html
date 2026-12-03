@@ -38,20 +38,20 @@
     </div>
   </header>
 
-  <!-- BANNER STATO EVENTO (visibile quando non è in_corso o per annunci) -->
+  <!-- BANNER STATO EVENTO -->
   <div id="eventBanner" class="event-overlay-banner">
     <span id="bannerMsg"><strong>[SISTEMA PRONTO]</strong> In attesa dell'avvio ufficiale della simulazione...</span>
     <span id="bannerCode">SYS::STANDBY</span>
   </div>
 
-  <!-- CLASSIFICA LIVE CON BARRE 10 STEP E OMINI PIXEL ART -->
+  <!-- CLASSIFICA LIVE CON BARRE 10 STEP E MASCOTTE PIXEL -->
   <main id="liveView">
     <div id="leaderboardList" class="leaderboard-list">
       <!-- Popolato dinamicamente via JS -->
     </div>
   </main>
 
-  <!-- CLASSIFICA FINALE (rivela_classifica = TRUE) -->
+  <!-- CLASSIFICA FINALE (solo quando stato_gioco = finita e rivela_classifica = TRUE) -->
   <section id="finalView" class="final-panel hidden">
     <h2 class="final-title">// CLASSIFICA FINALE — HACK/IN/SCHOOL //</h2>
     <table class="final-table">
@@ -107,6 +107,42 @@
       }
     };
 
+    function parseFineGioco(val) {
+      if (!val) return null;
+      const str = String(val).trim();
+      if (!str) return null;
+
+      const matchSoloOra = str.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (matchSoloOra) {
+        const d = new Date();
+        d.setHours(Number(matchSoloOra[1]), Number(matchSoloOra[2]), Number(matchSoloOra[3] || 0), 0);
+        return d.getTime();
+      }
+
+      const matchIt = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (matchIt) {
+        return new Date(
+          Number(matchIt[3]),
+          Number(matchIt[2]) - 1,
+          Number(matchIt[1]),
+          Number(matchIt[4]),
+          Number(matchIt[5]),
+          Number(matchIt[6] || 0)
+        ).getTime();
+      }
+
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        if (parsed.getFullYear() < 2000) {
+          const oggi = new Date();
+          oggi.setHours(parsed.getHours(), parsed.getMinutes(), parsed.getSeconds(), 0);
+          return oggi.getTime();
+        }
+        return parsed.getTime();
+      }
+      return null;
+    }
+
     function aggiornaTimer() {
       const el = document.getElementById("timerDisplay");
       if (!fineGiocoTarget) {
@@ -127,7 +163,6 @@
       const container = document.getElementById("leaderboardList");
       const now = Date.now();
 
-      // Ordina per step completati (decrescente), poi per numero squadra
       const ordinate = [...squadre].sort((a, b) => {
         if (b.concluse !== a.concluse) return b.concluse - a.concluse;
         return a.team - b.team;
@@ -140,10 +175,6 @@
         const done = Math.min(totaleStep, Number(sq.concluse || 0));
         const pct = Math.min(100, Math.max(2, (done / totaleStep) * 100));
 
-        // Determina stato omino pixel art:
-        // 1. win: completati tutti gli step (10/10)
-        // 2. idea: inviata una risposta negli ultimi 12 secondi
-        // 3. idle: fermo in attesa/analisi
         const invioRecente = sq.ultimo_invio && (now - Number(sq.ultimo_invio) < 12000);
         let runnerState = "state-idle";
         let rowExtraClass = pos === 1 && done > 0 ? "is-leader" : "";
@@ -159,7 +190,6 @@
           stateText = "IDEA! INVIO RISPOSTA SUL NOTEBOOK...";
         }
 
-        // Genera le 10 tacche della barra
         let cellsHtml = "";
         for (let i = 1; i <= totaleStep; i++) {
           cellsHtml += `<div class="step-cell ${i <= done ? "done" : ""}"></div>`;
@@ -176,7 +206,10 @@
 
             <div class="progress-track-wrapper">
               <div class="pixel-runner ${runnerState}" style="left: ${pct}%;">
-                <div class="pixel-sprite"></div>
+                <div class="pixel-sprite">
+                  <span class="pixel-emote"></span>
+                  <span class="pixel-eyes"></span>
+                </div>
               </div>
               <div class="progress-bar-bg">
                 ${cellsHtml}
@@ -227,21 +260,17 @@
         const statoKey = STATO_LABELS[d.stato_gioco] ? d.stato_gioco : "attesa";
         const info = STATO_LABELS[statoKey];
 
-        // Aggiorna badge header
         const badge = document.getElementById("statusBadge");
         badge.className = "status-badge " + info.cls;
         document.getElementById("statusText").textContent = info.badge;
         document.getElementById("roundNum").textContent = d.round_aperto;
 
-        // Aggiorna banner stato
         document.getElementById("bannerMsg").innerHTML = info.banner;
         document.getElementById("bannerCode").textContent = info.code;
 
-        // Timer
-        fineGiocoTarget = d.fine_gioco ? new Date(d.fine_gioco).getTime() : null;
+        fineGiocoTarget = parseFineGioco(d.fine_gioco);
 
-        // Rivela classifica finale se attivo
-        if (d.rivela) {
+        if (d.stato_gioco === "finita" && d.rivela) {
           if (!classificaGiaMostrata) await caricaClassificaFinale();
           return;
         } else {
@@ -257,7 +286,6 @@
       }
     }
 
-    // Scorciatoie tastiera regia: F = Fullscreen, Spazio = Refresh immediato
     document.addEventListener("keydown", (e) => {
       if (e.key.toLowerCase() === "f") {
         if (!document.fullscreenElement) {

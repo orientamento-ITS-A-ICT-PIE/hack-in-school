@@ -312,97 +312,142 @@ body::after {
   color: var(--text-muted);
 }
 
-/* --- OMINO PIXEL ART ANIMATO (3 STATI: idle, idea, win) --- */
+/* --- MASCOTTE PIXEL MINIMAL (STILE CLAUDE CODE) --- */
 .pixel-runner {
   position: absolute;
-  top: 0px;
+  top: -2px;
   transform: translateX(-50%);
-  transition: left 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  width: 24px;
+  transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 30px;
   height: 26px;
   pointer-events: none;
   z-index: 5;
 }
 
-/* Disegno pixel-art tramite box-shadow su un pixel 3x3 */
 .pixel-sprite {
-  width: 3px;
-  height: 3px;
-  background: transparent;
   position: relative;
+  width: 24px;
+  height: 15px;
+  margin: 4px auto 0;
+  background: var(--its-blue);
+  border-radius: 2px;
+  transition: background-color 0.3s ease;
+}
+
+/* Braccine laterali stile blocchi pixel */
+.pixel-sprite::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -3px;
+  width: 30px;
+  height: 6px;
+  background: inherit;
+  border-radius: 1px;
+  transition: transform 0.3s ease, top 0.3s ease;
+}
+
+/* Zampette pixel sotto */
+.pixel-sprite::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 4px;
+  width: 4px;
+  height: 4px;
+  background: inherit;
+  box-shadow: 12px 0 0 currentColor;
+  color: var(--its-blue);
+  transition: color 0.3s ease;
+}
+
+/* Occhietti minimalisti nitidi */
+.pixel-eyes {
+  position: absolute;
+  top: 5px;
   left: 6px;
-  top: 4px;
+  width: 3px;
+  height: 4px;
+  background: #000;
+  box-shadow: 9px 0 0 #000;
 }
 
-/* STATO 1: IDLE (fermo, respiro leggero, cappuccio ciano/blu ITS) */
+/* Badge sopra la testa (solo per stato IDEA o WIN) */
+.pixel-emote {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0;
+}
+
+/* STATO 1: IDLE (fermo, sbatte solo gli occhi ogni tanto) */
 .pixel-runner.state-idle .pixel-sprite {
-  animation: idleBreath 1.4s steps(2) infinite;
-  box-shadow:
-    /* Cappuccio / Testa */
-    3px 0px #1E7DD3, 6px 0px #1E7DD3, 9px 0px #1E7DD3,
-    0px 3px #1E7DD3, 3px 3px #ffe0bd, 6px 3px #000, 9px 3px #ffe0bd,
-    3px 6px #ffe0bd, 6px 6px #ffe0bd, 9px 6px #ffe0bd,
-    /* Giacca DedSec / ITS */
-    3px 9px #49E2B2, 6px 9px #1E7DD3, 9px 9px #49E2B2,
-    0px 12px #1E7DD3, 3px 12px #49E2B2, 6px 12px #49E2B2, 9px 12px #1E7DD3,
-    3px 15px #1E7DD3, 6px 15px #1E7DD3, 9px 15px #1E7DD3,
-    /* Gambe ferme */
-    3px 18px #7f92b0, 9px 18px #7f92b0,
-    3px 21px #fff, 9px 21px #fff;
+  background: var(--its-blue);
+}
+.pixel-runner.state-idle .pixel-sprite::after {
+  color: var(--its-blue);
+}
+.pixel-runner.state-idle .pixel-eyes {
+  animation: claudeBlink 4s infinite;
 }
 
-/* STATO 2: IDEA (ha appena inviato una risposta! Lampadina + salto) */
+/* STATO 2: IDEA (ha appena inviato una risposta! Colore magenta + saltello singolo morbido) */
 .pixel-runner.state-idea .pixel-sprite {
-  animation: ideaJump 0.45s steps(2) infinite;
-  box-shadow:
-    /* Lampadina accesa sopra la testa */
-    6px -9px #ffd166, 3px -6px #ffd166, 6px -6px #fff, 9px -6px #ffd166,
-    /* Testa */
-    3px 0px #E82888, 6px 0px #E82888, 9px 0px #E82888,
-    3px 3px #ffe0bd, 6px 3px #000, 9px 3px #ffe0bd,
-    3px 6px #ffe0bd, 6px 6px #ffe0bd, 9px 6px #ffe0bd,
-    /* Braccia alzate */
-    0px 6px #ffe0bd, 12px 6px #ffe0bd,
-    0px 9px #E82888, 3px 9px #49E2B2, 6px 9px #E82888, 9px 9px #49E2B2, 12px 9px #E82888,
-    3px 12px #49E2B2, 6px 12px #49E2B2, 9px 12px #49E2B2,
-    /* Gambe */
-    3px 15px #fff, 9px 15px #fff,
-    0px 18px #49E2B2, 12px 18px #49E2B2;
+  background: var(--its-magenta);
+  animation: claudeHop 1.1s ease-in-out infinite;
+}
+.pixel-runner.state-idea .pixel-sprite::after {
+  color: var(--its-magenta);
+}
+.pixel-runner.state-idea .pixel-sprite::before {
+  top: 2px;
+}
+.pixel-runner.state-idea .pixel-emote {
+  opacity: 1;
+  color: var(--its-mint);
+  content: "!";
+}
+.pixel-runner.state-idea .pixel-emote::after {
+  content: "!";
 }
 
-/* STATO 3: WIN (10/10 completati! Esulta con coriandoli magenta/menta) */
+/* STATO 3: WIN (10/10 completati! Verde menta + braccia alzate + dondolio dolce) */
 .pixel-runner.state-win .pixel-sprite {
-  animation: winCheer 0.35s steps(2) infinite;
-  box-shadow:
-    /* Coriandoli */
-    0px -9px #E82888, 12px -9px #49E2B2, 6px -12px #ffd166,
-    /* Testa */
-    3px 0px #49E2B2, 6px 0px #49E2B2, 9px 0px #49E2B2,
-    3px 3px #ffe0bd, 6px 3px #000, 9px 3px #ffe0bd,
-    3px 6px #ffe0bd, 6px 6px #E82888, 9px 6px #ffe0bd,
-    /* Braccia a V di vittoria */
-    -3px 3px #ffe0bd, 15px 3px #ffe0bd,
-    0px 6px #49E2B2, 12px 6px #49E2B2,
-    3px 9px #49E2B2, 6px 9px #E82888, 9px 9px #49E2B2,
-    3px 12px #49E2B2, 6px 12px #49E2B2, 9px 12px #49E2B2,
-    /* Gambe che saltano */
-    0px 15px #fff, 12px 15px #fff,
-    0px 18px #49E2B2, 12px 18px #49E2B2;
+  background: var(--its-mint);
+  animation: claudeCelebrate 1.4s ease-in-out infinite;
+}
+.pixel-runner.state-win .pixel-sprite::after {
+  color: var(--its-mint);
+}
+.pixel-runner.state-win .pixel-sprite::before {
+  top: -2px;
+}
+.pixel-runner.state-win .pixel-emote {
+  opacity: 1;
+  color: var(--its-magenta);
+}
+.pixel-runner.state-win .pixel-emote::after {
+  content: "★";
 }
 
-@keyframes idleBreath {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(1px); }
+@keyframes claudeBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.15); }
 }
 
-@keyframes ideaJump {
+@keyframes claudeHop {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-4px); }
 }
 
-@keyframes winCheer {
-  0%, 100% { transform: translateY(0px) scaleX(1); }
-  50% { transform: translateY(-5px) scaleX(-1); }
+@keyframes claudeCelebrate {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(-3px) rotate(-4deg); }
+  75% { transform: translateY(-3px) rotate(4deg); }
 }
 
 @keyframes pulseDot {
@@ -470,3 +515,4 @@ body::after {
   padding: 2px 6px;
   border-radius: 3px;
 }
+
