@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HACK/IN/SCHOOL - GM Monitor</title>
+</head>
+<body>
+  <header>
+    <h1>HACK/IN/SCHOOL // MONITOR CENTRALE</h1>
+    <div>
+      Stato: <strong id="gm-stato">CARICAMENTO</strong> |
+      Round aperto: <strong id="gm-round">-</strong> |
+      Timer: <strong id="gm-timer">--:--:--</strong>
+      <span id="gm-reconnecting" style="display:none; font-weight:bold;"> [⚠️ Riconnessione...]</span>
+      <span id="gm-paused" style="display:none; font-weight:bold;"> [⏸ PAUSA]</span>
+    </div>
+    <small>Tasti: [F] Schermo intero | [SPAZIO] Pausa/Riprendi animazione</small>
+  </header>
+
+  <hr>
+
+  <!-- Vista 1: Attesa -->
+  <section id="gm-view-attesa" style="display:none;">
+    <h2>⚠️ INTRUSIONE RILEVATA — MESSAGGIO DA OMBRA</h2>
+    <p>I sistemi dell'istituto sono sotto il nostro controllo. Avete 120 minuti per decifrare le chiavi di accesso prima del blocco definitivo.</p>
+    <p><em>In attesa del segnale di avvio...</em></p>
+  </section>
+
+  <!-- Vista 2 & 3: In corso / Finito -->
+  <section id="gm-view-griglia" style="display:none;">
+    <h2 id="gm-griglia-titolo">OPERAZIONE IN CORSO</h2>
+    <div id="gm-squadre-grid"></div>
+  </section>
+
+  <!-- Vista 4: Classifica Finale -->
+  <section id="gm-view-classifica" style="display:none;">
+    <h2>CLASSIFICA FINALE</h2>
+    <div id="gm-podio"></div>
+    <hr>
+    <ol id="gm-classifica-lista"></ol>
+  </section>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/api.js"></script>
+  <script>
+    let lastLiveData = null;
+    let fineGiocoTs = null;
+    let classificaCaricata = false;
+    let isPaused = false;
+
+    function showGmView(viewId) {
+      ["gm-view-attesa", "gm-view-griglia", "gm-view-classifica"].forEach(id => {
+        document.getElementById(id).style.display = (id === viewId) ? "block" : "none";
+      });
+    }
+
+    async function pollLive() {
+      if (isPaused) return;
+
+      try {
+        const res = await callApi({ action: "live" });
+        document.getElementById("gm-reconnecting").style.display = "none";
+
+        if (!res.ok) return;
+
+        lastLiveData = res.data;
+        renderLive(res.data);
+      } catch (err) {
+        // Mantiene ultimo stato noto e mostra piccolo avviso
+        document.getElementById("gm-reconnecting").style.display = "inline";
+      }
+    }
+
+    async function renderLive(data) {
+      document.getElementById("gm-stato").textContent = data.stato_gioco.toUpperCase();
+      document.getElementById("gm-round").textContent = data.round_aperto;
+      fineGiocoTs = data.fine_gioco ? new Date(data.fine_gioco).getTime() : null;
+
+      // Caso 4: Rivela classifica attivo
+      if (data.rivela) {
+        showGmView("gm-view-classifica");
+        if (!classificaCaricata) {
+          await caricaClassificaFinale();
+        }
+        return;
+      } else {
+        classificaCaricata = false;
+      }
+
+      // Caso 1: Attesa
+      if (data.stato_gioco === "attesa") {
+        showGmView("gm-view-attesa");
+        return;
+      }
+
+      // Caso 2 & 3: In corso o Finito (griglia congelata)
+      showGmView("gm-view-griglia");
+      document.getElementById("gm-griglia-titolo").textContent =
+        data.stato_gioco === "finito" ? "TEMPO SCADUTO — GRIGLIA CONGELATA" : "OPERAZIONE IN CORSO";
+
+      renderGrigliaSquadre(data.squadre);
+    }
+
+    function renderGrigliaSquadre(squadre) {
+      const grid = document.getElementById("gm-squadre-grid");
+      let html = "";
+
+      squadre.forEach(sq => {
+        const fatte = Math.min(5, Math.max(0, Number(sq.concluse || 0)));
+        const indicatori = "■ ".repeat(fatte) + "□ ".repeat(5 - fatte);
+
+        html += `
+          <div style="border: 1px solid black; padding: 6px; margin-bottom: 6px; display: inline-block; width: 220px; margin-right: 6px;">
+            <strong>${escapeHtml(sq.nome)}</strong><br>
+            <span>${indicatori.trim()} (${fatte}/5)</span>
+          </div>
+        `;
+      });
+
+      grid.innerHTML = html;
+    }
+
+    async function caricaClassificaFinale() {
+      try {
+        const res = await callApi({ action: "finale" });
+        if (!res.ok) return;
+
+        classificaCaricata = true;
+        const lista = res.data.classifica; // già ordinata dal 1° all'ultimo
+
+        // Mostra dall'ultimo al primo come richiesto dal brief
+        const dalFondo = [...lista].reverse();
+        const listaEl = document.getElementById("gm-classifica-lista");
+        listaEl.innerHTML = dalFondo.map(item =>
+          `<li value="${item.posizione}">
+            <strong>#${item.posizione} ${escapeHtml(item.nome)}</strong> —
+            ${item.punti} pt (Sfide: ${item.concluse}/5, Bonus: ${item.bonus})
+          </li>`
+        ).join("");
+
+        // Podio (top 3)
+        const top3 = lista.slice(0, 3);
+        const podioEl = document.getElementById("gm-podio");
+        podioEl.innerHTML = "<h3>PODIO</h3>" + top3.map(p =>
+          `<div><strong>${p.posizione}° POSTO:</strong> ${escapeHtml(p.nome)} (${p.punti} pt)</div>`
+        ).join("");
+      } catch (err) {
+        document.getElementById("gm-reconnecting").style.display = "inline";
+      }
+    }
+
+    // Aggiornamento timer ogni secondo
+    setInterval(() => {
+      const timerEl = document.getElementById("gm-timer");
+      if (!lastLiveData || lastLiveData.stato_gioco === "attesa" || !fineGiocoTs) {
+        timerEl.textContent = "--:--:--";
+        return;
+      }
+      if (lastLiveData.stato_gioco === "finito") {
+        timerEl.textContent = "00:00:00";
+        return;
+      }
+
+      const diff = Math.max(0, fineGiocoTs - Date.now());
+      const ore = String(Math.floor(diff / 3600000)).padStart(2, "0");
+      const min = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+      const sec = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+      timerEl.textContent = `${ore}:${min}:${sec}`;
+    }, 1000);
+
+    // Comandi da tastiera: F = fullscreen, Spazio = pausa
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        isPaused = !isPaused;
+        document.getElementById("gm-paused").style.display = isPaused ? "inline" : "none";
+      }
+    });
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    pollLive();
+    setInterval(pollLive, window.CONFIG.POLL_LIVE_MS || 5000);
+  </script>
+</body>
+</html>
