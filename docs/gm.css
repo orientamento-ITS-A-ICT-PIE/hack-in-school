@@ -1,0 +1,445 @@
+/* ==========================================================================
+   HACK/IN/SCHOOL — MONITOR REGIA (gm.html)
+   Layout da proiezione auditorium (16:9) + console di controllo Game Master
+   ========================================================================== */
+
+.gm-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* --- SCHERMATA LOGIN REGIA --- */
+.gm-login-screen {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.gm-login-card {
+  width: 100%;
+  max-width: 440px;
+  border-top: 4px solid var(--its-magenta);
+}
+
+.gm-login-kicker {
+  color: var(--its-mint);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.gm-login-title {
+  font-size: 1.65rem;
+  margin-bottom: 10px;
+}
+
+.gm-login-desc {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  margin-bottom: 18px;
+}
+
+.gm-login-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: rgba(232, 40, 136, 0.16);
+  border: 1px solid var(--its-magenta);
+  color: #ffffff;
+  font-size: 0.85rem;
+}
+
+/* --- HEADER REGIA --- */
+.gm-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  background: rgba(4, 7, 13, 0.96);
+  border-bottom: 2px solid var(--border-blue);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.gm-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gm-brand-tag {
+  background: var(--its-blue);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.75rem;
+  padding: 4px 9px;
+  letter-spacing: 1px;
+}
+
+.gm-brand-title {
+  font-size: 1.45rem;
+}
+
+.gm-hud-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.gm-stat-pill {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  padding: 6px 12px;
+  text-align: center;
+}
+
+.gm-stat-label {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.gm-stat-val {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--its-mint);
+}
+
+.gm-timer .timer-value {
+  font-size: 1.65rem;
+}
+
+/* --- BARRA CONTROLLI REGIA --- */
+.gm-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: rgba(10, 15, 26, 0.92);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gm-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gm-round-select {
+  background: var(--bg-input);
+  color: #ffffff;
+  border: 1px solid var(--its-blue);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+}
+
+/* --- AREA PRINCIPALE --- */
+.gm-main {
+  flex: 1;
+  padding: 20px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* --- GRIGLIA COMPATTA SQUADRE (40-62 TEAMS) --- */
+.gm-teams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 12px;
+}
+
+.team-tile {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.25s ease, transform 0.2s ease;
+}
+
+.team-tile.is-ready {
+  border-color: var(--border-mint);
+}
+
+.team-tile.is-complete {
+  border-color: var(--its-mint);
+  box-shadow: inset 0 0 16px rgba(73, 226, 178, 0.14);
+}
+
+.team-tile-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-avatar-wrap {
+  width: 38px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.team-avatar-wrap .pixel-avatar {
+  width: 100%;
+  height: 100%;
+}
+
+.team-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.team-id-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.team-ready-tag {
+  font-weight: 800;
+  font-size: 0.65rem;
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.team-ready-tag.ready {
+  color: var(--its-mint);
+  background: rgba(73, 226, 178, 0.15);
+}
+
+.team-ready-tag.waiting {
+  color: var(--its-warn);
+  background: rgba(255, 209, 102, 0.12);
+}
+
+.team-name {
+  font-weight: 900;
+  font-size: 0.96rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.team-progress-count {
+  color: var(--its-mint);
+  font-weight: 800;
+}
+
+.team-progress-bar {
+  width: 100%;
+  height: 7px;
+  background: #0d1422;
+  border: 1px solid rgba(130, 150, 181, 0.25);
+  overflow: hidden;
+}
+
+.team-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--its-blue), var(--its-mint));
+  transition: width 0.35s ease;
+}
+
+/* --- CONSOLE OMBRA --- */
+.ombra-drawer {
+  border-top: 3px solid var(--its-magenta);
+}
+
+.ombra-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.ombra-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 960px) {
+  .ombra-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ombra-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.ombra-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+}
+
+.ombra-queue-item.shown {
+  opacity: 0.55;
+}
+
+.ombra-custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ombra-custom-row {
+  display: grid;
+  grid-template-columns: 1fr 110px auto;
+  gap: 8px;
+}
+
+/* --- CLASSIFICA FINALE & PODIO --- */
+.finale-section {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 820px) {
+  .podium-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.podium-card {
+  text-align: center;
+  padding: 22px 16px;
+  border: 2px solid var(--its-blue);
+}
+
+.podium-card.rank-1 {
+  border-color: var(--its-mint);
+  box-shadow: 0 0 28px rgba(73, 226, 178, 0.25);
+}
+
+.podium-card.rank-2 {
+  border-color: var(--its-blue);
+}
+
+.podium-card.rank-3 {
+  border-color: var(--its-magenta);
+}
+
+.podium-rank {
+  font-size: 0.85rem;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--its-warn);
+  margin-bottom: 8px;
+}
+
+.podium-avatar {
+  width: 68px;
+  height: 64px;
+  margin: 0 auto 10px;
+}
+
+.podium-avatar .pixel-avatar {
+  width: 100%;
+  height: 100%;
+}
+
+.podium-name {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.podium-score {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--its-mint);
+  margin-top: 6px;
+}
+
+.finale-tables-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 1024px) {
+  .finale-tables-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.gm-table th,
+.gm-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.gm-table th {
+  color: var(--its-mint);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* --- CONTENUTO OVERLAY HACKERAGGIO OMBRA --- */
+.ombra-hijack-kicker {
+  color: var(--its-magenta);
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 3px;
+  margin-bottom: 16px;
+}
+
+.ombra-hijack-text {
+  max-width: 900px;
+  font-size: clamp(1.4rem, 3.2vw, 2.5rem);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.35;
+  text-shadow: 2px 0 var(--its-magenta), -2px 0 var(--its-mint);
+}

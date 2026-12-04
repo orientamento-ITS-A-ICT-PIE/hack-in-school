@@ -1,0 +1,349 @@
+/* ==========================================================================
+   ITS ACADEMY ICT PIEMONTE — HACK/IN/SCHOOL DESIGN SYSTEM
+   Token, componenti e stili condivisi tra Monitor Regia, NoteBook e Pagine Sfida
+   ========================================================================== */
+
+:root {
+  /* Palette Ufficiale ITS Academy ICT Piemonte */
+  --its-mint:    #49E2B2; /* Verde Menta Cyber — attivo, confermato, sbloccato */
+  --its-blue:    #1E7DD3; /* Blu Elettrico — sistema, attesa, navigazione */
+  --its-magenta: #E82888; /* Magenta Glitch — allerta, OMBRA, timer, irreversibile */
+  --its-black:   #000000; /* Nero profondo — sfondo base */
+  --its-warn:    #FFD166; /* Ambra — pausa, aiuti, avvisi */
+
+  /* Superfici & Bordi */
+  --bg-panel:        rgba(7, 11, 18, 0.94);
+  --bg-panel-solid:  #070b12;
+  --bg-input:        #03060a;
+  --border-subtle:   rgba(127, 146, 176, 0.24);
+  --border-blue:     rgba(30, 125, 211, 0.45);
+  --border-mint:     rgba(73, 226, 178, 0.45);
+  --border-magenta:  rgba(232, 40, 136, 0.55);
+
+  /* Testi */
+  --text-main:   #f4f7fb;
+  --text-muted:  #8296b5;
+  --text-dim:    #4f6280;
+
+  /* Tipografia & Spaziature */
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+}
+
+/* --- RESET & BASE --- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--its-black);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(30, 125, 211, 0.14), transparent 42%),
+    radial-gradient(circle at 88% 90%, rgba(232, 40, 136, 0.12), transparent 42%),
+    linear-gradient(rgba(73, 226, 178, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(73, 226, 178, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  min-height: 100vh;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Scanline sottile stile DedSec */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.18) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* --- TITOLI GLITCH --- */
+.glitch-title {
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-shadow: 2px 0 var(--its-magenta), -2px 0 var(--its-mint);
+}
+
+/* --- BADGE STATO PARTITA --- */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: itsPulseDot 1.6s infinite;
+}
+
+.status-attesa   { color: var(--its-blue);    background: rgba(30, 125, 211, 0.14); }
+.status-in_corso { color: var(--its-mint);    background: rgba(73, 226, 178, 0.14); }
+.status-pausa    { color: var(--its-warn);    background: rgba(255, 209, 102, 0.14); }
+.status-finita   { color: var(--its-magenta); background: rgba(232, 40, 136, 0.16); }
+
+/* --- TIMER HUD --- */
+.timer-box {
+  background: var(--bg-input);
+  border: 1px solid var(--its-magenta);
+  padding: 6px 14px;
+  box-shadow: inset 0 0 12px rgba(232, 40, 136, 0.22);
+}
+
+.timer-label {
+  font-size: 0.65rem;
+  color: var(--its-magenta);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.timer-value {
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- CARD / PANNELLI TERMINALE --- */
+.cyber-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-blue);
+  padding: 18px;
+  position: relative;
+}
+
+.cyber-panel.accent-mint    { border-left: 4px solid var(--its-mint); }
+.cyber-panel.accent-blue    { border-left: 4px solid var(--its-blue); }
+.cyber-panel.accent-magenta { border-left: 4px solid var(--its-magenta); }
+.cyber-panel.accent-warn    { border-left: 4px solid var(--its-warn); }
+
+/* --- INPUT & BOTTONI --- */
+.cyber-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border-blue);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 1rem; /* >= 16px evita lo zoom automatico su iOS Safari */
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cyber-input::placeholder {
+  color: var(--text-dim);
+}
+
+.cyber-input:focus {
+  border-color: var(--its-mint);
+  box-shadow: 0 0 0 2px rgba(73, 226, 178, 0.2);
+}
+
+.cyber-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s ease;
+  user-select: none;
+}
+
+.cyber-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.cyber-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cyber-btn-primary {
+  background: var(--its-mint);
+  color: #000000;
+  border-color: var(--its-mint);
+}
+
+.cyber-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 0 14px rgba(73, 226, 178, 0.4);
+}
+
+.cyber-btn-secondary {
+  background: rgba(30, 125, 211, 0.16);
+  color: #ffffff;
+  border-color: var(--its-blue);
+}
+
+.cyber-btn-secondary:hover:not(:disabled) {
+  background: rgba(30, 125, 211, 0.28);
+}
+
+.cyber-btn-warn {
+  background: rgba(255, 209, 102, 0.12);
+  color: var(--its-warn);
+  border-color: var(--its-warn);
+}
+
+.cyber-btn-warn:hover:not(:disabled) {
+  background: rgba(255, 209, 102, 0.24);
+}
+
+.cyber-btn-magenta {
+  background: rgba(232, 40, 136, 0.2);
+  color: #ffffff;
+  border-color: var(--its-magenta);
+}
+
+.cyber-btn-magenta:hover:not(:disabled) {
+  background: rgba(232, 40, 136, 0.36);
+  box-shadow: 0 0 14px rgba(232, 40, 136, 0.35);
+}
+
+/* --- DOPPIA CONFERMA INVIO IRREVERSIBILE (NoteBook) --- */
+.confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.86);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 2000;
+}
+
+.confirm-modal-box {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-panel-solid);
+  border: 2px solid var(--its-magenta);
+  box-shadow: 0 0 32px rgba(232, 40, 136, 0.35);
+  padding: 22px;
+}
+
+.confirm-answer-preview {
+  background: var(--bg-input);
+  border: 1px dashed var(--its-mint);
+  color: var(--its-mint);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-align: center;
+  padding: 12px;
+  margin: 14px 0;
+  word-break: break-all;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* --- DOSSIER OMBRA OSCURATO --- */
+.dossier-redacted {
+  background: #141c2b;
+  color: transparent;
+  text-shadow: 0 0 6px rgba(130, 150, 181, 0.35);
+  border-radius: 2px;
+  padding: 0 4px;
+  user-select: none;
+}
+
+/* --- PIN DISPOSITIVO (Anti-sabotaggio) --- */
+.device-pin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(30, 125, 211, 0.14);
+  border: 1px solid var(--its-blue);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.device-pin-pill strong {
+  color: var(--its-mint);
+  letter-spacing: 2px;
+}
+
+/* --- OVERLAY HACKERAGGIO OMBRA (Monitor GM & Notifica) --- */
+.ombra-hijack-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 0, 10, 0.94);
+  border: 4px solid var(--its-magenta);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px;
+  z-index: 3000;
+  animation: itsOmbraGlitch 0.35s infinite alternate;
+}
+
+/* --- ANIMAZIONI CONDIVISE --- */
+@keyframes itsPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+@keyframes itsBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.15); }
+}
+
+@keyframes itsOmbraGlitch {
+  0%   { box-shadow: inset 0 0 40px rgba(232, 40, 136, 0.45); }
+  100% { box-shadow: inset 0 0 70px rgba(73, 226, 178, 0.35); }
+}
+
+.avatar-blink .avatar-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: itsBlink 4.2s infinite;
+}

@@ -1,0 +1,940 @@
+/**
+ * HACK/IN/SCHOOL — Backend Google Apps Script (Web App JSON)
+ * ITS Academy ICT Piemonte
+ *
+ * PROPRIETÀ SCRIPT OBBLIGATORIE (Impostazioni progetto -> Proprietà script):
+ * - ADMIN_PIN : PIN regia (almeno 6 cifre, mai nel codice o nel Foglio)
+ * - SHEET_ID  : ID del Google Foglio dell'evento
+ */
+
+const CACHE_TTL_STATIC = 10; // secondi
+const CACHE_TTL_LIVE   = 4;  // secondi
+const SESSION_TTL_SEC  = 4 * 3600; // 4 ore
+const LOCK_TIMEOUT_MS  = 12000;
+
+const PAROLE_VIETATE = [
+  "CAZZO", "MERDA", "STRONZO", "PUTTANA", "TROIA", "VAFFANCULO",
+  "COGLIONE", "FIGA", "MINCHIA", "PORCO", "DIO", "MADONNA", "NEGRO", "FROCIO"
+];
+
+/* ==========================================================================
+   ENTRY POINT HTTP POST (Content-Type: text/plain)
+   ========================================================================== */
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonErr("ERRORE_INTERNO");
+    }
+    const req = JSON.parse(e.postData.contents);
+    const action = String(req.action || "").trim();
+
+    switch (action) {
+      case "stato":    return handleStato(req);
+      case "set_nome": return handleSetNome(req);
+      case "invia":    return handleInvia(req);
+      case "aiuto":    return handleAiuto(req);
+      case "login":    return handleLogin(req);
+      case "live":     return handleLive(req);
+      case "admin":    return handleAdmin(req);
+      case "finale":   return handleFinale(req);
+      default:         return jsonErr("ERRORE_INTERNO");
+    }
+  } catch (err) {
+    Logger.log("ERRORE doPost: " + (err && err.stack ? err.stack : err));
+    return jsonErr("ERRORE_INTERNO");
+  }
+}
+
+function doGet() {
+  return jsonOk({ status: "HACK/IN/SCHOOL API ONLINE" });
+}
+
+/* ==========================================================================
+   HELPER RISPOSTE & ACCESSO FOGLIO / PROPRIETÀ
+   ========================================================================== */
+
+function jsonOk(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, data: data }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function jsonErr(code) {
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: false, error: code }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getSpreadsheet() {
+  const sheetId = PropertiesService.getScriptProperties().getProperty("SHEET_ID");
+  if (!sheetId) {
+    throw new Error("Proprietà script SHEET_ID non configurata.");
+  }
+  return SpreadsheetApp.openById(sheetId);
+}
+
+function getAdminPin() {
+  const pin = PropertiesService.getScriptProperties().getProperty("ADMIN_PIN");
+  if (!pin) {
+    throw new Error("Proprietà script ADMIN_PIN non configurata.");
+  }
+  return String(pin).trim();
+}
+
+function normalizzaRisposta(raw) {
+  return String(raw || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9\s\-_]/g, "")
+    .toUpperCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function oraIso() {
+  return new Date().toISOString();
+}
+
+function readSheetObjects(ss, sheetName) {
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return [];
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const headers = values[0].map(h => String(h).trim());
+  const out = [];
+  for (let r = 1; r < values.length; r++) {
+    if (values[r].every(cell => cell === "" || cell === null)) continue;
+    const obj = { _row: r + 1 };
+    headers.forEach((h, c) => {
+      obj[h] = values[r][c];
+    });
+    out.push(obj);
+  }
+  return out;
+}
+
+function getConfigMap(ss) {
+  const rows = readSheetObjects(ss, "Config");
+  const cfg = {
+    stato_gioco: "attesa",
+    round_aperto: 5,
+    durata_ms: 5400000,
+    fine_gioco: 0,
+    tempo_residuo_ms: 0,
+    rivela_classifica: false,
+    max_invii_bonus: 3
+  };
+  rows.forEach(r => {
+    const k = String(r.chiave || "").trim();
+    const v = r.valore;
+    if (!k) return;
+    if (k === "rivela_classifica") {
+      cfg[k] = (v === true || String(v).toUpperCase() === "TRUE");
+    } else if (["round_aperto", "durata_ms", "fine_gioco", "tempo_residuo_ms", "max_invii_bonus"].includes(k)) {
+      cfg[k] = Number(v) || 0;
+    } else {
+      cfg[k] = String(v || "").trim();
+    }
+  });
+  return cfg;
+}
+
+function setConfigValue(ss, chiave, valore) {
+  const sheet = ss.getSheetByName("Config");
+  const values = sheet.getDataRange().getValues();
+  for (let r = 1; r < values.length; r++) {
+    if (String(values[r][0]).trim() === chiave) {
+      sheet.getRange(r + 1, 2).setValue(valore);
+      return;
+    }
+  }
+  sheet.appendRow([chiave, valore]);
+}
+
+function checkAutoScadenza(ss, cfg) {
+  if (cfg.stato_gioco === "in_corso" && cfg.fine_gioco > 0 && Date.now() >= cfg.fine_gioco) {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(5000)) {
+      try {
+        const freshCfg = getConfigMap(ss);
+        if (freshCfg.stato_gioco === "in_corso" && freshCfg.fine_gioco > 0 && Date.now() >= freshCfg.fine_gioco) {
+          setConfigValue(ss, "stato_gioco", "finita");
+          logEvento(ss, 0, "AUTO_FINE", "Timer scaduto automaticamente");
+          invalidaCacheGlobale();
+          freshCfg.stato_gioco = "finita";
+        }
+        return freshCfg;
+      } finally {
+        lock.releaseLock();
+      }
+    }
+  }
+  return cfg;
+}
+
+function logEvento(ss, teamId, azione, dettagli) {
+  const sheet = ss.getSheetByName("Log");
+  if (sheet) {
+    sheet.appendRow([oraIso(), teamId, azione, dettagli]);
+  }
+}
+
+function invalidaCacheGlobale() {
+  const cache = CacheService.getScriptCache();
+  cache.removeAll(["STATIC_DATA", "LIVE_DATA"]);
+}
+
+/* ==========================================================================
+   AUTENTICAZIONE SQUADRA & ANTI-SABOTAGGIO DISPOSITIVO
+   ========================================================================== */
+
+function validaSquadra(ss, req) {
+  const teamId = Number(req.team);
+  const token = String(req.token || "").trim();
+  if (!teamId || !token) return null;
+
+  const squadre = readSheetObjects(ss, "Squadre");
+  const sq = squadre.find(s => Number(s.team_id) === teamId);
+  if (!sq || String(sq.token).trim() !== token) return null;
+
+  const confermato = (sq.nome_confermato === true || String(sq.nome_confermato).toUpperCase() === "TRUE");
+  const savedDevice = String(sq.device_id || "").trim();
+  const savedPin = String(sq.pin_dispositivo || "").trim();
+  const reqDevice = String(req.device_id || "").trim();
+  const reqPin = String(req.pin_dispositivo || "").trim();
+
+  let autorizzato = true;
+  if (confermato && savedDevice) {
+    if (reqDevice !== savedDevice && reqPin !== savedPin) {
+      autorizzato = false;
+    }
+  }
+
+  return {
+    row: sq._row,
+    team_id: teamId,
+    nome_codice: String(sq.nome_codice || "").trim(),
+    nome_confermato: confermato,
+    mentore: String(sq.mentore || "").trim(),
+    device_id: savedDevice,
+    pin_dispositivo: savedPin,
+    dispositivo_autorizzato: autorizzato,
+    tutti_nomi_occupati: squadre
+      .filter(s => Number(s.team_id) !== teamId && String(s.nome_codice || "").trim() !== "")
+      .map(s => String(s.nome_codice).trim())
+  };
+}
+
+/* ==========================================================================
+   1. ACTION: stato (NoteBook)
+   ========================================================================== */
+
+function handleStato(req) {
+  const ss = getSpreadsheet();
+  let cfg = getConfigMap(ss);
+  cfg = checkAutoScadenza(ss, cfg);
+
+  const sq = validaSquadra(ss, req);
+  if (!sq) return jsonErr("TOKEN_NON_VALIDO");
+
+  const sfideCatalogo = readSheetObjects(ss, "Sfide");
+  const varianti = readSheetObjects(ss, "Varianti");
+  const assegnazioni = readSheetObjects(ss, "Assegnazioni").filter(a => Number(a.team_id) === sq.team_id);
+  const risposte = readSheetObjects(ss, "Risposte").filter(r => Number(r.team_id) === sq.team_id);
+  const risposteBonus = readSheetObjects(ss, "Risposte_bonus").filter(r => Number(r.team_id) === sq.team_id);
+  const aiutiUsati = readSheetObjects(ss, "Aiuti").filter(a => Number(a.team_id) === sq.team_id);
+  const dossierRows = readSheetObjects(ss, "Dossier").sort((a, b) => Number(a.capitolo) - Number(b.capitolo));
+
+  const sfideById = {};
+  sfideCatalogo.forEach(s => { sfideById[String(s.sfida_id).trim()] = s; });
+
+  const variantiByKey = {};
+  varianti.forEach(v => {
+    variantiByKey[String(v.sfida_id).trim() + "#" + Number(v.variante)] = v;
+  });
+
+  const risposteByPos = {};
+  risposte.forEach(r => { risposteByPos[Number(r.posizione)] = r; });
+
+  const sfideOutput = assegnazioni
+    .sort((a, b) => Number(a.posizione) - Number(b.posizione))
+    .map(a => {
+      const pos = Number(a.posizione);
+      const sid = String(a.sfida_id).trim();
+      const fase = Number(a.fase);
+      const cat = sfideById[sid] || {};
+      const varObj = variantiByKey[sid + "#" + Number(a.variante)] || {};
+      const rispObj = risposteByPos[pos];
+
+      const aiutiStep = aiutiUsati
+        .filter(x => Number(x.posizione) === pos)
+        .sort((x, y) => Number(x.livello) - Number(y.livello))
+        .map(x => {
+          const liv = Number(x.livello);
+          return {
+            livello: liv,
+            costo: Number(x.costo) || 0,
+            testo: String(cat["testo_aiuto_" + liv] || "")
+          };
+        });
+
+      return {
+        posizione: pos,
+        sfida_id: sid,
+        fase: fase,
+        aperta: fase <= cfg.round_aperto,
+        titolo: String(cat.titolo || sid),
+        tipo: String(cat.tipo || "carta_qr"),
+        codice_variante: String(a.codice_variante || "").trim(),
+        inviata: Boolean(rispObj),
+        risposta_inviata: rispObj ? String(rispObj.risposta || "") : null,
+        formato: String(varObj.formato || "").trim() || null,
+        costi_aiuto: [
+          Number(cat.costo_aiuto_1) || 15,
+          Number(cat.costo_aiuto_2) || 25,
+          Number(cat.costo_aiuto_3) || 40
+        ],
+        aiuti: aiutiStep
+      };
+    });
+
+  const numInviate = risposte.length;
+  const dossierOutput = dossierRows.map(d => {
+    const cap = Number(d.capitolo);
+    const sbloccato = cap <= numInviate;
+    return {
+      capitolo: cap,
+      sbloccato: sbloccato,
+      titolo: sbloccato ? String(d.titolo || "") : "CAPITOLO " + cap + " — [DATI CIFRATI]",
+      testo: sbloccato ? String(d.testo || "") : null
+    };
+  });
+
+  // Controlla se c'è un evento OMBRA attivo da mostrare anche come banner breve
+  const eventoOmbra = getEventoOmbraAttivo(ss);
+
+  return jsonOk({
+    team_id: sq.team_id,
+    squadra: sq.nome_codice || ("Squadra #" + sq.team_id),
+    nome_confermato: sq.nome_confermato,
+    dispositivo_autorizzato: sq.dispositivo_autorizzato,
+    pin_dispositivo: sq.dispositivo_autorizzato ? sq.pin_dispositivo : null,
+    nomi_occupati: sq.tutti_nomi_occupati,
+    stato_gioco: cfg.stato_gioco,
+    round_aperto: cfg.round_aperto,
+    fine_gioco: cfg.fine_gioco,
+    tempo_residuo_ms: cfg.tempo_residuo_ms,
+    sfide: sfideOutput,
+    bonus_inviati: risposteBonus.length,
+    bonus_rimasti: Math.max(0, cfg.max_invii_bonus - risposteBonus.length),
+    dossier: dossierOutput,
+    evento_ombra: eventoOmbra
+  });
+}
+
+/* ==========================================================================
+   2. ACTION: set_nome (Onboarding in stato 'attesa' + Lock dispositivo)
+   ========================================================================== */
+
+function handleSetNome(req) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(LOCK_TIMEOUT_MS)) return jsonErr("SERVER_OCCUPATO");
+
+  try {
+    const ss = getSpreadsheet();
+    const cfg = getConfigMap(ss);
+    if (cfg.stato_gioco !== "attesa") return jsonErr("GIOCO_NON_ATTIVO");
+
+    const sq = validaSquadra(ss, req);
+    if (!sq) return jsonErr("TOKEN_NON_VALIDO");
+    if (sq.nome_confermato && !sq.dispositivo_autorizzato) {
+      return jsonErr("NON_AUTORIZZATO");
+    }
+
+    const rawNome = String(req.nome || "").replace(/\s+/g, " ").trim();
+    if (rawNome.length < 3 || rawNome.length > 20) return jsonErr("NOME_NON_VALIDO");
+    if (!/^[a-zA-Z0-9À-ÿ _\-]+$/.test(rawNome)) return jsonErr("NOME_NON_VALIDO");
+
+    const normCheck = normalizzaRisposta(rawNome);
+    if (PAROLE_VIETATE.some(p => normCheck.includes(p))) {
+      return jsonErr("NOME_NON_VALIDO");
+    }
+
+    // Controllo unicità case-insensitive sotto lock
+    const squadre = readSheetObjects(ss, "Squadre");
+    const duplicato = squadre.some(s =>
+      Number(s.team_id) !== sq.team_id &&
+      normalizzaRisposta(s.nome_codice) === normCheck
+    );
+    if (duplicato) return jsonErr("NOME_GIA_PRESO");
+
+    const deviceId = String(req.device_id || "").trim() || ("DEV-" + Utilities.getUuid().slice(0, 8));
+    const pinDispositivo = sq.pin_dispositivo || String(Math.floor(1000 + Math.random() * 9000));
+
+    const sheet = ss.getSheetByName("Squadre");
+    // Colonne: team_id(1), token(2), nome_codice(3), nome_confermato(4), mentore(5), device_id(6), pin_dispositivo(7)
+    sheet.getRange(sq.row, 3).setValue(rawNome);
+    sheet.getRange(sq.row, 4).setValue(true);
+    if (!sq.device_id) {
+      sheet.getRange(sq.row, 6).setValue(deviceId);
+    }
+    sheet.getRange(sq.row, 7).setValue(pinDispositivo);
+
+    logEvento(ss, sq.team_id, "SET_NOME", rawNome);
+    invalidaCacheGlobale();
+
+    return jsonOk({
+      nome: rawNome,
+      pin_dispositivo: pinDispositivo
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ==========================================================================
+   3. ACTION: invia (Invio unico irreversibile, zero esito)
+   ========================================================================== */
+
+function handleInvia(req) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(LOCK_TIMEOUT_MS)) return jsonErr("SERVER_OCCUPATO");
+
+  try {
+    const ss = getSpreadsheet();
+    let cfg = getConfigMap(ss);
+    cfg = checkAutoScadenza(ss, cfg);
+    if (cfg.stato_gioco !== "in_corso") return jsonErr("GIOCO_NON_ATTIVO");
+
+    const sq = validaSquadra(ss, req);
+    if (!sq) return jsonErr("TOKEN_NON_VALIDO");
+    if (!sq.dispositivo_autorizzato) return jsonErr("NON_AUTORIZZATO");
+
+    const posRaw = String(req.posizione || "").trim().toUpperCase();
+    const rispNorm = normalizzaRisposta(req.risposta);
+    if (!rispNorm) return jsonErr("FORMATO_NON_VALIDO");
+
+    // --- CASO FLAG BONUS ---
+    if (posRaw === "BONUS") {
+      const sheetBonusRisp = ss.getSheetByName("Risposte_bonus");
+      const mieiBonus = readSheetObjects(ss, "Risposte_bonus").filter(r => Number(r.team_id) === sq.team_id);
+      if (mieiBonus.length >= cfg.max_invii_bonus) {
+        return jsonErr("BONUS_ESAURITI");
+      }
+
+      const catalogoBonus = readSheetObjects(ss, "Bonus");
+      const match = catalogoBonus.find(b => normalizzaRisposta(b.flag) === rispNorm);
+      // Evita di assegnare due volte lo stesso bonus_id alla stessa squadra
+      const giaPreso = match && mieiBonus.some(r => String(r.bonus_id).trim() === String(match.bonus_id).trim());
+      const bonusIdValido = (match && !giaPreso) ? String(match.bonus_id).trim() : "";
+
+      sheetBonusRisp.appendRow([sq.team_id, rispNorm, oraIso(), bonusIdValido]);
+      logEvento(ss, sq.team_id, "INVIA_BONUS", "Invio bonus #" + (mieiBonus.length + 1));
+      invalidaCacheGlobale();
+
+      return jsonOk({
+        esito: "inviata",
+        capitolo_sbloccato: null
+      });
+    }
+
+    // --- CASO STEP ORDINARIO (1..10) ---
+    const posizione = Number(posRaw);
+    if (!Number.isInteger(posizione) || posizione < 1 || posizione > 10) {
+      return jsonErr("FORMATO_NON_VALIDO");
+    }
+
+    const assegnazione = readSheetObjects(ss, "Assegnazioni").find(
+      a => Number(a.team_id) === sq.team_id && Number(a.posizione) === posizione
+    );
+    if (!assegnazione) return jsonErr("ERRORE_INTERNO");
+
+    if (Number(assegnazione.fase) > cfg.round_aperto) {
+      return jsonErr("FASE_NON_APERTA");
+    }
+
+    const risposteTeam = readSheetObjects(ss, "Risposte").filter(r => Number(r.team_id) === sq.team_id);
+    if (risposteTeam.some(r => Number(r.posizione) === posizione)) {
+      return jsonErr("GIA_INVIATA");
+    }
+
+    const sid = String(assegnazione.sfida_id).trim();
+    const numVar = Number(assegnazione.variante);
+    const varObj = readSheetObjects(ss, "Varianti").find(
+      v => String(v.sfida_id).trim() === sid && Number(v.variante) === numVar
+    );
+    if (!varObj) return jsonErr("ERRORE_INTERNO");
+
+    const formatoRegex = String(varObj.formato || "").trim();
+    if (formatoRegex) {
+      const rx = new RegExp(formatoRegex);
+      if (!rx.test(rispNorm)) {
+        return jsonErr("FORMATO_NON_VALIDO");
+      }
+    }
+
+    const attesa = normalizzaRisposta(varObj.risposta);
+    const corretta = (rispNorm === attesa);
+
+    // Salva nella scheda Risposte (mai sovrascritta; corretta NON viene mai restituita al client)
+    ss.getSheetByName("Risposte").appendRow([
+      sq.team_id,
+      posizione,
+      sid,
+      rispNorm,
+      oraIso(),
+      corretta
+    ]);
+
+    const nuovoTotaleInviate = risposteTeam.length + 1;
+    logEvento(ss, sq.team_id, "INVIA_STEP", "Pos " + posizione + " (" + sid + ")");
+    invalidaCacheGlobale();
+
+    return jsonOk({
+      esito: "inviata",
+      capitolo_sbloccato: nuovoTotaleInviate
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ==========================================================================
+   4. ACTION: aiuto (Sblocco aiuto 1..3 per una sfida non ancora inviata)
+   ========================================================================== */
+
+function handleAiuto(req) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(LOCK_TIMEOUT_MS)) return jsonErr("SERVER_OCCUPATO");
+
+  try {
+    const ss = getSpreadsheet();
+    let cfg = getConfigMap(ss);
+    cfg = checkAutoScadenza(ss, cfg);
+    if (cfg.stato_gioco !== "in_corso") return jsonErr("GIOCO_NON_ATTIVO");
+
+    const sq = validaSquadra(ss, req);
+    if (!sq) return jsonErr("TOKEN_NON_VALIDO");
+    if (!sq.dispositivo_autorizzato) return jsonErr("NON_AUTORIZZATO");
+
+    const posizione = Number(req.posizione);
+    const assegnazione = readSheetObjects(ss, "Assegnazioni").find(
+      a => Number(a.team_id) === sq.team_id && Number(a.posizione) === posizione
+    );
+    if (!assegnazione) return jsonErr("ERRORE_INTERNO");
+    if (Number(assegnazione.fase) > cfg.round_aperto) return jsonErr("FASE_NON_APERTA");
+
+    // Non permette di chiedere aiuti su uno step già inviato
+    const giaInviata = readSheetObjects(ss, "Risposte").some(
+      r => Number(r.team_id) === sq.team_id && Number(r.posizione) === posizione
+    );
+    if (giaInviata) return jsonErr("GIA_INVIATA");
+
+    const sid = String(assegnazione.sfida_id).trim();
+    const aiutiStep = readSheetObjects(ss, "Aiuti").filter(
+      a => Number(a.team_id) === sq.team_id && Number(a.posizione) === posizione
+    );
+    const prossimoLivello = aiutiStep.length + 1;
+    if (prossimoLivello > 3) return jsonErr("NESSUN_AIUTO_RIMASTO");
+
+    const cat = readSheetObjects(ss, "Sfide").find(s => String(s.sfida_id).trim() === sid);
+    if (!cat) return jsonErr("ERRORE_INTERNO");
+
+    const costo = Number(cat["costo_aiuto_" + prossimoLivello]) || 0;
+    const testo = String(cat["testo_aiuto_" + prossimoLivello] || "");
+
+    ss.getSheetByName("Aiuti").appendRow([
+      oraIso(),
+      sq.team_id,
+      posizione,
+      sid,
+      prossimoLivello,
+      costo
+    ]);
+
+    logEvento(ss, sq.team_id, "AIUTO", "Pos " + posizione + " Liv." + prossimoLivello);
+
+    return jsonOk({
+      livello: prossimoLivello,
+      costo: costo,
+      testo: testo,
+      rimasti: 3 - prossimoLivello
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ==========================================================================
+   5. REGIA: login (PIN -> Sessione), live, admin, finale
+   ========================================================================== */
+
+function handleLogin(req) {
+  const cache = CacheService.getScriptCache();
+  if (cache.get("LOGIN_BLOCKED")) {
+    return jsonErr("BLOCCATO");
+  }
+
+  const pinInserito = String(req.pin || "").trim();
+  const pinCorretto = getAdminPin();
+
+  if (!pinInserito || pinInserito !== pinCorretto) {
+    const fails = (Number(cache.get("LOGIN_FAILS")) || 0) + 1;
+    cache.put("LOGIN_FAILS", String(fails), 600);
+    if (fails >= 5) {
+      cache.put("LOGIN_BLOCKED", "1", 600);
+      return jsonErr("BLOCCATO");
+    }
+    return jsonErr("PIN_ERRATO");
+  }
+
+  cache.remove("LOGIN_FAILS");
+  const sessionToken = "SES-" + Utilities.getUuid();
+  cache.put("ADMIN_SES_" + sessionToken, "1", SESSION_TTL_SEC);
+
+  return jsonOk({
+    sessione: sessionToken,
+    scade: Date.now() + SESSION_TTL_SEC * 1000
+  });
+}
+
+function verificaSessioneAdmin(req) {
+  const ses = String(req.sessione || "").trim();
+  if (!ses) return false;
+  return CacheService.getScriptCache().get("ADMIN_SES_" + ses) === "1";
+}
+
+function getEventoOmbraAttivo(ss) {
+  const raw = CacheService.getScriptCache().get("EVENTO_OMBRA_ATTIVO");
+  if (!raw) return null;
+  try {
+    const ev = JSON.parse(raw);
+    if (Date.now() <= ev.scade_ms) return ev;
+  } catch (e) {}
+  return null;
+}
+
+function handleLive(req) {
+  if (!verificaSessioneAdmin(req)) return jsonErr("NON_AUTORIZZATO");
+
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get("LIVE_DATA");
+  if (cached) {
+    return jsonOk(JSON.parse(cached));
+  }
+
+  const ss = getSpreadsheet();
+  let cfg = getConfigMap(ss);
+  cfg = checkAutoScadenza(ss, cfg);
+
+  const squadre = readSheetObjects(ss, "Squadre");
+  const risposte = readSheetObjects(ss, "Risposte");
+  const eventiOmbra = readSheetObjects(ss, "Eventi_OMBRA");
+
+  const inviatePerTeam = {};
+  const ultimoInvioPerTeam = {};
+  risposte.forEach(r => {
+    const tid = Number(r.team_id);
+    inviatePerTeam[tid] = (inviatePerTeam[tid] || 0) + 1;
+    const ora = String(r.ora_invio || "");
+    if (!ultimoInvioPerTeam[tid] || ora > ultimoInvioPerTeam[tid]) {
+      ultimoInvioPerTeam[tid] = ora;
+    }
+  });
+
+  let pronteCount = 0;
+  const listaSquadre = squadre
+    .sort((a, b) => Number(a.team_id) - Number(b.team_id))
+    .map(sq => {
+      const tid = Number(sq.team_id);
+      const pronta = (sq.nome_confermato === true || String(sq.nome_confermato).toUpperCase() === "TRUE");
+      if (pronta) pronteCount++;
+      return {
+        team: tid,
+        nome: String(sq.nome_codice || "").trim() || ("Squadra #" + tid),
+        pronta: pronta,
+        inviate: inviatePerTeam[tid] || 0,
+        ultimo_invio: ultimoInvioPerTeam[tid] || null
+      };
+    });
+
+  // Ordinamento per step inviati decrescente, poi team_id crescente (nessuna info sulla correttezza)
+  listaSquadre.sort((a, b) => (b.inviate - a.inviate) || (a.team - b.team));
+
+  const payload = {
+    stato_gioco: cfg.stato_gioco,
+    round_aperto: cfg.round_aperto,
+    fine_gioco: cfg.fine_gioco,
+    tempo_residuo_ms: cfg.tempo_residuo_ms,
+    totale_step: 10,
+    rivela: cfg.rivela_classifica,
+    squadre_pronte: pronteCount,
+    squadre_totali: squadre.length,
+    squadre: listaSquadre,
+    evento_ombra: getEventoOmbraAttivo(ss),
+    coda_ombra: eventiOmbra.map(e => ({
+      id: String(e.id || ""),
+      tipo: String(e.tipo || "provocazione"),
+      fase: String(e.fase || ""),
+      testo: String(e.testo || ""),
+      durata_s: Number(e.durata_s) || 20,
+      stato: String(e.stato || "in coda")
+    }))
+  };
+
+  cache.put("LIVE_DATA", JSON.stringify(payload), CACHE_TTL_LIVE);
+  return jsonOk(payload);
+}
+
+function handleAdmin(req) {
+  if (!verificaSessioneAdmin(req)) return jsonErr("NON_AUTORIZZATO");
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(LOCK_TIMEOUT_MS)) return jsonErr("SERVER_OCCUPATO");
+
+  try {
+    const ss = getSpreadsheet();
+    const cfg = getConfigMap(ss);
+    const comando = String(req.comando || "").trim().toLowerCase();
+    const parametro = req.parametro;
+
+    switch (comando) {
+      case "start": {
+        const durata = cfg.durata_ms || 5400000; // 90 minuti
+        const fine = Date.now() + durata;
+        setConfigValue(ss, "stato_gioco", "in_corso");
+        setConfigValue(ss, "fine_gioco", fine);
+        setConfigValue(ss, "tempo_residuo_ms", 0);
+        if (parametro !== undefined && parametro !== null && parametro !== "") {
+          setConfigValue(ss, "round_aperto", Number(parametro) || 5);
+        } else if (cfg.round_aperto === 0) {
+          setConfigValue(ss, "round_aperto", 5);
+        }
+        logEvento(ss, 0, "ADMIN_START", "Avvio gara 90 min, fine=" + fine);
+        break;
+      }
+
+      case "pause": {
+        if (cfg.stato_gioco !== "in_corso") return jsonErr("GIOCO_NON_ATTIVO");
+        const residuo = Math.max(0, cfg.fine_gioco - Date.now());
+        setConfigValue(ss, "stato_gioco", "pausa");
+        setConfigValue(ss, "tempo_residuo_ms", residuo);
+        logEvento(ss, 0, "ADMIN_PAUSE", "Pausa con residuo_ms=" + residuo);
+        break;
+      }
+
+      case "resume": {
+        if (cfg.stato_gioco !== "pausa") return jsonErr("GIOCO_NON_ATTIVO");
+        const residuo = cfg.tempo_residuo_ms > 0 ? cfg.tempo_residuo_ms : cfg.durata_ms;
+        const nuovaFine = Date.now() + residuo;
+        setConfigValue(ss, "stato_gioco", "in_corso");
+        setConfigValue(ss, "fine_gioco", nuovaFine);
+        setConfigValue(ss, "tempo_residuo_ms", 0);
+        logEvento(ss, 0, "ADMIN_RESUME", "Ripresa gara, nuova fine=" + nuovaFine);
+        break;
+      }
+
+      case "stop": {
+        setConfigValue(ss, "stato_gioco", "finita");
+        setConfigValue(ss, "tempo_residuo_ms", 0);
+        logEvento(ss, 0, "ADMIN_STOP", "Chiusura manuale partita");
+        break;
+      }
+
+      case "round": {
+        const nuovoRound = Math.max(0, Math.min(5, Number(parametro)));
+        setConfigValue(ss, "round_aperto", nuovoRound);
+        logEvento(ss, 0, "ADMIN_ROUND", "round_aperto=" + nuovoRound);
+        break;
+      }
+
+      case "ombra": {
+        // parametro può essere { id } dalla scheda Eventi_OMBRA oppure { testo, tipo, durata_s } custom
+        const p = (typeof parametro === "object" && parametro !== null) ? parametro : { id: String(parametro || "") };
+        let testo = String(p.testo || "").trim();
+        let tipo = String(p.tipo || "provocazione").trim();
+        let durataS = Number(p.durata_s) || 20;
+
+        if (p.id) {
+          const sheetEv = ss.getSheetByName("Eventi_OMBRA");
+          const eventi = readSheetObjects(ss, "Eventi_OMBRA");
+          const trovato = eventi.find(e => String(e.id).trim() === String(p.id).trim());
+          if (trovato) {
+            testo = String(trovato.testo || "").trim();
+            tipo = String(trovato.tipo || "provocazione").trim();
+            durataS = Number(trovato.durata_s) || 20;
+            // Colonna stato = 6 (id, tipo, fase, testo, durata_s, stato)
+            sheetEv.getRange(trovato._row, 6).setValue("mostrato");
+          }
+        }
+
+        if (!testo) return jsonErr("FORMATO_NON_VALIDO");
+
+        const eventoAttivo = {
+          id: p.id || ("CUSTOM-" + Date.now()),
+          tipo: tipo,
+          testo: testo,
+          durata_s: durataS,
+          scade_ms: Date.now() + durataS * 1000
+        };
+        CacheService.getScriptCache().put("EVENTO_OMBRA_ATTIVO", JSON.stringify(eventoAttivo), durataS + 5);
+        logEvento(ss, 0, "ADMIN_OMBRA", "[" + tipo + "] " + testo);
+        break;
+      }
+
+      case "rivela": {
+        setConfigValue(ss, "stato_gioco", "finita");
+        setConfigValue(ss, "rivela_classifica", true);
+        logEvento(ss, 0, "ADMIN_RIVELA", "Classifica finale sbloccata");
+        break;
+      }
+
+      case "reset": {
+        // Azzera registri Risposte, Risposte_bonus, Aiuti e nomi/device in Squadre
+        ["Risposte", "Risposte_bonus", "Aiuti"].forEach(nome => {
+          const sh = ss.getSheetByName(nome);
+          if (sh && sh.getLastRow() > 1) {
+            sh.deleteRows(2, sh.getLastRow() - 1);
+          }
+        });
+        const shSq = ss.getSheetByName("Squadre");
+        if (shSq && shSq.getLastRow() > 1) {
+          const nRows = shSq.getLastRow() - 1;
+          shSq.getRange(2, 3, nRows, 1).clearContent(); // nome_codice
+          shSq.getRange(2, 4, nRows, 1).setValue(false); // nome_confermato
+          shSq.getRange(2, 6, nRows, 2).clearContent(); // device_id, pin_dispositivo
+        }
+        setConfigValue(ss, "stato_gioco", "attesa");
+        setConfigValue(ss, "fine_gioco", 0);
+        setConfigValue(ss, "tempo_residuo_ms", 0);
+        setConfigValue(ss, "rivela_classifica", false);
+        CacheService.getScriptCache().remove("EVENTO_OMBRA_ATTIVO");
+        logEvento(ss, 0, "ADMIN_RESET", "Reset completo partita");
+        break;
+      }
+
+      default:
+        return jsonErr("ERRORE_INTERNO");
+    }
+
+    invalidaCacheGlobale();
+    return jsonOk({ comando: comando, eseguito: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ==========================================================================
+   6. ACTION: finale (Classifica & Debrief — SOLO dopo rivela_classifica = TRUE)
+   ========================================================================== */
+
+function handleFinale(req) {
+  if (!verificaSessioneAdmin(req)) return jsonErr("NON_AUTORIZZATO");
+
+  const ss = getSpreadsheet();
+  const cfg = getConfigMap(ss);
+  if (!cfg.rivela_classifica) return jsonErr("CLASSIFICA_NASCOSTA");
+
+  const squadre = readSheetObjects(ss, "Squadre");
+  const sfide = readSheetObjects(ss, "Sfide");
+  const assegnazioni = readSheetObjects(ss, "Assegnazioni");
+  const risposte = readSheetObjects(ss, "Risposte");
+  const risposteBonus = readSheetObjects(ss, "Risposte_bonus");
+  const catalogBonus = readSheetObjects(ss, "Bonus");
+  const aiuti = readSheetObjects(ss, "Aiuti");
+
+  const sfideById = {};
+  sfide.forEach(s => { sfideById[String(s.sfida_id).trim()] = s; });
+
+  const bonusPuntiById = {};
+  catalogBonus.forEach(b => { bonusPuntiById[String(b.bonus_id).trim()] = Number(b.punti) || 0; });
+
+  // Calcola podi velocità per singola sfida (prime 3 risposte giuste in ordine cronologico)
+  const giustePerSfida = {};
+  risposte
+    .filter(r => r.corretta === true || String(r.corretta).toUpperCase() === "TRUE")
+    .sort((a, b) => String(a.ora_invio).localeCompare(String(b.ora_invio)))
+    .forEach(r => {
+      const sid = String(r.sfida_id).trim();
+      if (!giustePerSfida[sid]) giustePerSfida[sid] = [];
+      giustePerSfida[sid].push(Number(r.team_id));
+    });
+
+  const classifica = squadre.map(sq => {
+    const tid = Number(sq.team_id);
+    const mieRisp = risposte.filter(r => Number(r.team_id) === tid);
+    const mieGiuste = mieRisp.filter(r => r.corretta === true || String(r.corretta).toUpperCase() === "TRUE");
+    const mieiAiuti = aiuti.filter(a => Number(a.team_id) === tid);
+    const mieiBonus = risposteBonus.filter(b => Number(b.team_id) === tid && String(b.bonus_id || "").trim() !== "");
+
+    let punti = 0;
+    let ultimaGiustaIso = "";
+
+    mieGiuste.forEach(r => {
+      const sid = String(r.sfida_id).trim();
+      const cat = sfideById[sid] || {};
+      punti += Number(cat.punti_base) || 0;
+
+      const ordine = (giustePerSfida[sid] || []).indexOf(tid);
+      if (ordine === 0) punti += Number(cat.bonus_1) || 0;
+      else if (ordine === 1) punti += Number(cat.bonus_2) || 0;
+      else if (ordine === 2) punti += Number(cat.bonus_3) || 0;
+
+      const ora = String(r.ora_invio || "");
+      if (ora > ultimaGiustaIso) ultimaGiustaIso = ora;
+    });
+
+    mieiBonus.forEach(b => {
+      punti += bonusPuntiById[String(b.bonus_id).trim()] || 0;
+    });
+
+    mieiAiuti.forEach(a => {
+      punti -= Number(a.costo) || 0;
+    });
+
+    punti = Math.max(0, punti);
+
+    return {
+      team_id: tid,
+      nome: String(sq.nome_codice || "").trim() || ("Squadra #" + tid),
+      giuste: mieGiuste.length,
+      inviate: mieRisp.length,
+      bonus: mieiBonus.length,
+      punti: punti,
+      ultima_giusta: ultimaGiustaIso
+    };
+  });
+
+  // Ordinamento: punti decrescenti, poi chi ha inviato prima l'ultima risposta corretta
+  classifica.sort((a, b) => {
+    if (b.punti !== a.punti) return b.punti - a.punti;
+    if (a.ultima_giusta && b.ultima_giusta) return a.ultima_giusta.localeCompare(b.ultima_giusta);
+    if (a.ultima_giusta) return -1;
+    if (b.ultima_giusta) return 1;
+    return a.team_id - b.team_id;
+  });
+
+  classifica.forEach((row, idx) => { row.posizione = idx + 1; });
+
+  // Statistiche per sfida per il debrief finale
+  const riepilogoSfide = sfide
+    .sort((a, b) => String(a.sfida_id).localeCompare(String(b.sfida_id)))
+    .map(s => {
+      const sid = String(s.sfida_id).trim();
+      const assegnate = assegnazioni.filter(a => String(a.sfida_id).trim() === sid).length;
+      const giuste = (giustePerSfida[sid] || []).length;
+      return {
+        sfida_id: sid,
+        fase: Number(s.fase),
+        titolo: String(s.titolo || ""),
+        assegnate: assegnate,
+        giuste: giuste
+      };
+    });
+
+  return jsonOk({
+    classifica: classifica,
+    riepilogo_sfide: riepilogoSfide
+  });
+}

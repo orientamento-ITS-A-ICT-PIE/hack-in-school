@@ -1,408 +1,556 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HACK/IN/SCHOOL — Monitor Regia GM</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/gm.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HACK/IN/SCHOOL — Monitor Regia</title>
+  <link rel="stylesheet" href="assets/design-system.css">
+  <link rel="stylesheet" href="gm.css">
 </head>
-<body>
+<body class="gm-body">
 
-  <!-- HEADER PRINCIPALE -->
-  <header class="gm-header">
-    <div class="brand-box">
-      <img src="assets/logo-its.png" alt="ITS Academy ICT Piemonte" class="brand-logo" />
-      <div class="brand-titles">
-        <h1>HACK/IN/SCHOOL</h1>
-        <div class="subtitle">ITS ACADEMY ICT PIEMONTE // LIVE OPERATIONS MONITOR</div>
-      </div>
+  <!-- =====================================================================
+       1. SCHERMATA LOGIN REGIA (PIN -> SESSIONE)
+       ===================================================================== -->
+  <main id="loginScreen" class="gm-login-screen">
+    <div class="cyber-panel gm-login-card">
+      <div class="gm-login-kicker">ITS ACADEMY ICT PIEMONTE // REGIA</div>
+      <h1 class="glitch-title gm-login-title">HACK/IN/SCHOOL</h1>
+      <p class="gm-login-desc">
+        Inserisci il PIN Game Master per sbloccare il monitor proiezione e i comandi dell'evento.
+      </p>
+      <form id="loginForm">
+        <input
+          id="pinInput"
+          class="cyber-input"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="PIN REGIA"
+          required
+        >
+        <button id="loginBtn" type="submit" class="cyber-btn cyber-btn-primary" style="width:100%; margin-top:12px;">
+          ACCEDI ALLA REGIA
+        </button>
+      </form>
+      <div id="loginError" class="gm-login-error hidden"></div>
     </div>
-
-    <div class="hud-status">
-      <div id="statusBadge" class="status-badge status-attesa">
-        <span class="status-dot"></span>
-        <span id="statusText">IN ATTESA</span>
-      </div>
-
-      <div class="round-pill">
-        ROUND <span id="roundNum">0</span>
-      </div>
-
-      <div class="timer-box">
-        <div class="timer-label">TEMPO RIMANENTE</div>
-        <div id="timerDisplay" class="timer-value">--:--:--</div>
-      </div>
-    </div>
-  </header>
-
-  <!-- BANNER STATO EVENTO -->
-  <div id="eventBanner" class="event-overlay-banner">
-    <span id="bannerMsg"><strong>[SISTEMA PRONTO]</strong> In attesa dell'avvio ufficiale della simulazione...</span>
-    <span id="bannerCode">SYS::STANDBY</span>
-  </div>
-
-  <!-- CLASSIFICA LIVE: CIRCUITO A 10 NODI IN CORSO -> BLOCCHI OBLIQUI DEDSEC AL 10/10 -->
-  <main id="liveView">
-    <div id="leaderboardList" class="leaderboard-list"></div>
   </main>
 
-  <!-- CLASSIFICA FINALE (solo quando stato_gioco = finita e rivela_classifica = TRUE) -->
-  <section id="finalView" class="final-panel hidden">
-    <h2 class="final-title">// CLASSIFICA FINALE — HACK/IN/SCHOOL //</h2>
-    <table class="final-table">
-      <thead>
-        <tr>
-          <th>POS</th>
-          <th>UNITÀ OPERATIVA</th>
-          <th>STEP COMPLETATI</th>
-          <th>FLAG BONUS</th>
-          <th>PUNTEGGIO TOTALE</th>
-        </tr>
-      </thead>
-      <tbody id="finalTableBody"></tbody>
-    </table>
-  </section>
+  <!-- =====================================================================
+       2. MONITOR REGIA OPERATIVO
+       ===================================================================== -->
+  <div id="regiaApp" class="hidden">
 
-  <footer class="gm-footer-hint">
-    <div>NODI ATTIVI: <span id="activeTeamsCount">0</span> // AGGIORNAMENTO TELEMETRIA: 5s</div>
-    <div>SCORCIATOIE REGIA: <span class="kbd">F</span> SCHERMO INTERO &nbsp;|&nbsp; <span class="kbd">SPAZIO</span> AGGIORNA ORA</div>
-  </footer>
+    <!-- HEADER PROIEZIONE -->
+    <header class="gm-header">
+      <div class="gm-brand">
+        <span class="gm-brand-tag">ITS ICT PIEMONTE</span>
+        <h1 class="glitch-title gm-brand-title">HACK/IN/SCHOOL</h1>
+        <span id="statusBadge" class="status-badge status-attesa">
+          <span class="status-dot"></span>
+          <span id="statusText">IN ATTESA</span>
+        </span>
+      </div>
 
-  <script src="assets/config.js"></script>
-  <script src="assets/api.js"></script>
-  <script>
-    const TOTALE_STEP_DEFAULT = 10;
-    let fineGiocoTarget = null;
-    let classificaGiaMostrata = false;
+      <div class="gm-hud-cluster">
+        <div class="gm-stat-pill">
+          <span class="gm-stat-label">Squadre Pronte</span>
+          <span id="readyCounter" class="gm-stat-val">0 / 0</span>
+        </div>
+        <div class="gm-stat-pill">
+          <span class="gm-stat-label">Round Aperto</span>
+          <span id="roundHud" class="gm-stat-val">5 / 5</span>
+        </div>
+        <div class="timer-box gm-timer">
+          <div class="timer-label">TEMPO RESIDUO</div>
+          <div id="timerDisplay" class="timer-value">90:00</div>
+        </div>
+      </div>
+    </header>
 
-    const TEAM_COLORS = [
-      "#49E2B2", // Verde Menta ITS
-      "#1E7DD3", // Blu Elettrico ITS
-      "#E82888", // Magenta ITS
-      "#00F5D4", // Ciano Neon
-      "#FF9E00", // Ambra Cyber
-      "#9D4EDD", // Viola DedSec
-      "#80ED99", // Lime Digitale
-      "#4CC9F0", // Azzurro Ghiaccio
-      "#FF5D8F", // Rosa Corallo
-      "#FFD166", // Giallo Oro
-      "#3A86FF", // Blu Cobalto
-      "#2EC4B6"  // Turchese
-    ];
+    <!-- BARRA COMANDI REGIA -->
+    <section class="gm-controls-bar" aria-label="Comandi Regia">
+      <div class="gm-btn-group">
+        <button id="btnStart" class="cyber-btn cyber-btn-primary" onclick="inviaComando('start')">
+          ▶ AVVIA GARA (90')
+        </button>
+        <button id="btnPause" class="cyber-btn cyber-btn-warn" onclick="inviaComando('pause')">
+          ⏸ PAUSA
+        </button>
+        <button id="btnResume" class="cyber-btn cyber-btn-primary hidden" onclick="inviaComando('resume')">
+          ▶ RIPRENDI
+        </button>
+        <button id="btnStop" class="cyber-btn cyber-btn-magenta" onclick="confermaComando('stop', 'Terminare subito la partita per tutte le squadre?')">
+          ⏹ TERMINA ORA
+        </button>
+      </div>
 
-    function escapeHtml(str) {
-      if (!str) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+      <div class="gm-btn-group">
+        <label for="roundSelect" style="font-size:0.78rem; color:var(--text-muted);">ROUND:</label>
+        <select id="roundSelect" class="gm-round-select" onchange="cambiaRound(this.value)">
+          <option value="1">Fase 1</option>
+          <option value="2">Fasi 1–2</option>
+          <option value="3">Fasi 1–3</option>
+          <option value="4">Fasi 1–4</option>
+          <option value="5" selected>Tutte (1–5)</option>
+        </select>
 
-    function buildTeamAvatarSVG(teamId, mainColor) {
-      const id = Number(teamId) || 1;
-      const hatType = id % 10;
-      const eyeType = Math.floor(id / 10) % 3;
-      const legType = id % 2;
-      const accentColor = TEAM_COLORS[(id * 5 + 3) % TEAM_COLORS.length];
+        <button class="cyber-btn cyber-btn-secondary" onclick="toggleOmbraConsole()">
+          👁 CONSOLE OMBRA
+        </button>
 
-      const hats = [
-        "",
-        `<rect x="6" y="0" width="3" height="2" fill="${accentColor}"/><rect x="7" y="2" width="1" height="2" fill="#fff"/>`,
-        `<rect x="3" y="1" width="2" height="3" fill="${accentColor}"/><rect x="10" y="1" width="2" height="3" fill="${accentColor}"/>`,
-        `<rect x="4" y="1" width="7" height="2" fill="#ffd166"/><rect x="4" y="0" width="1" height="1" fill="#ffd166"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/><rect x="10" y="0" width="1" height="1" fill="#ffd166"/>`,
-        `<rect x="3" y="2" width="10" height="2" fill="${accentColor}"/><rect x="4" y="1" width="6" height="1" fill="${accentColor}"/>`,
-        `<rect x="6" y="0" width="3" height="4" fill="${accentColor}"/>`,
-        `<rect x="2" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="3" y="3" width="1" height="1" fill="#ff5d8f"/><rect x="11" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="11" y="3" width="1" height="1" fill="#ff5d8f"/>`,
-        `<rect x="3" y="2" width="9" height="1" fill="#fff"/><rect x="5" y="0" width="5" height="2" fill="#fff"/>`,
-        `<rect x="4" y="2" width="7" height="2" fill="${accentColor}"/><rect x="2" y="3" width="2" height="3" fill="#fff"/><rect x="11" y="3" width="2" height="3" fill="#fff"/>`,
-        `<rect x="5" y="1" width="5" height="3" fill="${accentColor}"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/>`
-      ];
+        <button id="btnRivela" class="cyber-btn cyber-btn-primary" onclick="confermaComando('rivela', 'Rivelare la classifica ufficiale e i punteggi finali sul monitor?')">
+          🏆 RIVELA CLASSIFICA
+        </button>
 
-      const eyes = [
-        `<rect x="4" y="6" width="2" height="3" fill="#000"/><rect x="9" y="6" width="2" height="3" fill="#000"/>`,
-        `<rect x="3" y="6" width="9" height="2" fill="#000"/><rect x="4" y="6" width="3" height="1" fill="#fff"/><rect x="9" y="6" width="2" height="1" fill="#fff"/>`,
-        `<rect x="4" y="6" width="2" height="2" fill="#000"/><rect x="9" y="7" width="2" height="2" fill="#000"/>`
-      ];
+        <button class="cyber-btn cyber-btn-warn" onclick="confermaReset()">
+          ↺ RESET
+        </button>
 
-      const legs = legType === 0
-        ? `<rect x="4" y="12" width="2" height="2" fill="${mainColor}"/><rect x="9" y="12" width="2" height="2" fill="${mainColor}"/>`
-        : `<rect x="3" y="12" width="2" height="2" fill="${mainColor}"/><rect x="6" y="12" width="3" height="2" fill="${mainColor}"/><rect x="10" y="12" width="2" height="2" fill="${mainColor}"/>`;
+        <button class="cyber-btn cyber-btn-secondary" onclick="esciRegia()" title="Blocca console regia">
+          ESCI
+        </button>
+      </div>
+    </section>
 
-      return `
-        <svg class="pixel-avatar" viewBox="0 0 15 14" xmlns="http://www.w3.org/2000/svg">
-          ${hats[hatType]}
-          <rect x="2" y="4" width="11" height="8" fill="${mainColor}"/>
-          <g class="avatar-arms">
-            <rect x="0" y="6" width="2" height="4" fill="${mainColor}"/>
-            <rect x="13" y="6" width="2" height="4" fill="${mainColor}"/>
-          </g>
-          <g class="avatar-eyes">
-            ${eyes[eyeType]}
-          </g>
-          ${legs}
-        </svg>
-      `;
-    }
+    <!-- AREA PRINCIPALE -->
+    <main class="gm-main">
 
-    const STATO_LABELS = {
-      attesa: {
-        badge: "IN ATTESA",
-        cls: "status-attesa",
-        banner: "<strong>[STANDBY]</strong> Le squadre stanno collegando i terminali. La sfida partirà a breve.",
-        code: "SYS::WAIT_START"
-      },
-      in_corso: {
-        badge: "SFIDA IN CORSO",
-        cls: "status-in_corso",
-        banner: "<strong>[OPERAZIONE ATTIVA]</strong> Risolvi i 10 step sul NoteBook e invia i frammenti!",
-        code: "SYS::LIVE_BREACH"
-      },
-      pausa: {
-        badge: "IN PAUSA",
-        cls: "status-pausa",
-        banner: "<strong>[SISTEMA SOSPESO]</strong> Invio risposte temporaneamente bloccato dalla regia.",
-        code: "SYS::PAUSED"
-      },
-      finita: {
-        badge: "SFIDA TERMINATA",
-        cls: "status-finita",
-        banner: "<strong>[TEMPO SCADUTO]</strong> Operazione conclusa! Calcolo dei punteggi finali in corso...",
-        code: "SYS::LOCKED"
-      }
-    };
+      <!-- CONSOLE OMBRA (Richiamabile da regia) -->
+      <section id="ombraConsole" class="cyber-panel ombra-drawer hidden">
+        <div class="ombra-drawer-head">
+          <h2 style="font-size:1.05rem; color:var(--its-magenta);">
+            // TRASMISSIONI OMBRA — INTERFERENZA MONITOR
+          </h2>
+          <button class="cyber-btn cyber-btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="toggleOmbraConsole()">
+            CHIUDI
+          </button>
+        </div>
 
-    function parseFineGioco(val) {
-      if (!val) return null;
-      if (typeof val === "number" && !isNaN(val)) return val;
-
-      const str = String(val).trim();
-      if (!str) return null;
-      if (/^\d{13}$/.test(str)) return Number(str);
-
-      const matchSoloOra = str.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-      if (matchSoloOra) {
-        const d = new Date();
-        d.setHours(Number(matchSoloOra[1]), Number(matchSoloOra[2]), Number(matchSoloOra[3] || 0), 0);
-        return d.getTime();
-      }
-
-      const matchIt = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-      if (matchIt) {
-        return new Date(
-          Number(matchIt[3]),
-          Number(matchIt[2]) - 1,
-          Number(matchIt[1]),
-          Number(matchIt[4]),
-          Number(matchIt[5]),
-          Number(matchIt[6] || 0)
-        ).getTime();
-      }
-
-      const parsed = new Date(str);
-      if (!isNaN(parsed.getTime())) {
-        if (parsed.getFullYear() < 2000) {
-          const oggi = new Date();
-          oggi.setHours(parsed.getHours(), parsed.getMinutes(), parsed.getSeconds(), 0);
-          return oggi.getTime();
-        }
-        return parsed.getTime();
-      }
-      return null;
-    }
-
-    function aggiornaTimer() {
-      const el = document.getElementById("timerDisplay");
-      if (!fineGiocoTarget) {
-        el.textContent = "--:--:--";
-        return;
-      }
-      const diff = fineGiocoTarget - Date.now();
-      if (diff <= 0) {
-        el.textContent = "00:00:00";
-        return;
-      }
-      const totalSec = Math.floor(diff / 1000);
-      const ore = Math.floor(totalSec / 3600);
-      const min = Math.floor((totalSec % 3600) / 60);
-      const sec = totalSec % 60;
-      el.textContent = [ore, min, sec].map(v => String(v).padStart(2, "0")).join(":");
-    }
-
-    function renderLeaderboard(squadre, totaleStep) {
-      const container = document.getElementById("leaderboardList");
-      const now = Date.now();
-
-      const ordinate = [...squadre].sort((a, b) => {
-        if (b.concluse !== a.concluse) return b.concluse - a.concluse;
-        return a.team - b.team;
-      });
-
-      document.getElementById("activeTeamsCount").textContent = ordinate.length;
-
-      container.innerHTML = ordinate.map((sq, index) => {
-        const pos = index + 1;
-        const teamId = Number(sq.team || index + 1);
-        const teamColor = TEAM_COLORS[(teamId - 1) % TEAM_COLORS.length];
-        const done = Math.min(totaleStep, Number(sq.concluse || 0));
-        const isComplete = done >= totaleStep;
-
-        const invioRecente = sq.ultimo_invio && (now - Number(sq.ultimo_invio) < 12000);
-        let runnerState = "state-idle";
-        let rowExtraClass = pos === 1 && done > 0 ? "is-leader" : "";
-        let stateText = done === 0 ? "IN ATTESA DI PRIMO ACCESSO..." : "ANALISI IN CORSO...";
-
-        if (isComplete) {
-          runnerState = "state-win";
-          rowExtraClass = "is-complete";
-          stateText = "SISTEMA VIOLATO — TUTTI GLI STEP COMPLETATI!";
-        } else if (invioRecente) {
-          runnerState = "state-idea";
-          rowExtraClass += " is-idea";
-          stateText = "IDEA! INVIO RISPOSTA SUL NOTEBOOK...";
-        }
-
-        let leftCss = "16px";
-        if (isComplete) {
-          leftCss = "calc(100% - 22px)";
-        } else if (done > 0) {
-          const nodeRatio = (done - 1) / (totaleStep - 1);
-          leftCss = `calc(16px + (100% - 32px) * ${nodeRatio.toFixed(4)})`;
-        }
-
-        let barHtml = "";
-        if (isComplete) {
-          let blocks = "";
-          for (let i = 1; i <= totaleStep; i++) {
-            const num = String(i).padStart(2, "0");
-            blocks += `<div class="dedsec-block" style="animation-delay:${i * 35}ms"><span>${num}</span></div>`;
-          }
-          barHtml = `<div class="dedsec-complete-bar">${blocks}</div>`;
-        } else {
-          const fillPct = done <= 1 ? 0 : ((done - 1) / (totaleStep - 1)) * 100;
-          let nodes = "";
-          for (let i = 1; i <= totaleStep; i++) {
-            const cls = i < done ? "done" : (i === done ? "current" : "");
-            nodes += `<div class="circuit-node ${cls}"></div>`;
-          }
-          barHtml = `
-            <div class="circuit-bar">
-              <div class="circuit-cable-bg"></div>
-              <div class="circuit-cable-fill" style="width: calc((100% - 20px) * ${(fillPct / 100).toFixed(4)});"></div>
-              ${nodes}
+        <div class="ombra-grid">
+          <div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">
+              EVENTI IN CODA (da scheda <code>Eventi_OMBRA</code>)
             </div>
-          `;
-        }
+            <div id="ombraQueueList" class="ombra-queue-list"></div>
+          </div>
 
-        const avatarSvg = buildTeamAvatarSVG(teamId, teamColor);
+          <div class="ombra-custom-form">
+            <div style="font-size:0.78rem; color:var(--text-muted);">
+              MESSAGGIO ISTANTANEO PERSONALIZZATO
+            </div>
+            <input id="ombraCustomText" class="cyber-input" type="text" placeholder="Es. Attenzione agenti: manca 1 minuto al blackout...">
+            <div class="ombra-custom-row">
+              <select id="ombraCustomType" class="gm-round-select">
+                <option value="provocazione">Provocazione</option>
+                <option value="indizio">Indizio</option>
+                <option value="urgenza">Urgenza</option>
+              </select>
+              <input id="ombraCustomDuration" class="cyber-input" type="number" min="5" max="90" value="20" title="Durata in secondi">
+              <button class="cyber-btn cyber-btn-magenta" onclick="lanciaOmbraCustom()">
+                TRASMETTI
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA LIVE: GRIGLIA SQUADRE -->
+      <section id="liveSection">
+        <div id="teamsGrid" class="gm-teams-grid"></div>
+      </section>
+
+      <!-- VISTA FINALE: PODIO & CLASSIFICA (Solo dopo RIVELA CLASSIFICA) -->
+      <section id="finaleSection" class="finale-section hidden">
+        <div id="podiumGrid" class="podium-grid"></div>
+
+        <div class="finale-tables-grid">
+          <div class="cyber-panel accent-mint">
+            <h2 style="font-size:1.05rem; margin-bottom:12px;">CLASSIFICA UFFICIALE</h2>
+            <div style="overflow-x:auto;">
+              <table class="gm-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Squadra</th>
+                    <th>Corrette</th>
+                    <th>Bonus</th>
+                    <th>Punti</th>
+                  </tr>
+                </thead>
+                <tbody id="classificaBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="cyber-panel accent-blue">
+            <h2 style="font-size:1.05rem; margin-bottom:12px;">RIEPILOGO SFIDE (DEBRIEF)</h2>
+            <div style="overflow-x:auto;">
+              <table class="gm-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Fase</th>
+                    <th>Sfida</th>
+                    <th>Risolte</th>
+                  </tr>
+                </thead>
+                <tbody id="riepilogoSfideBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- OVERLAY HACKERAGGIO OMBRA A TUTTO SCHERMO -->
+  <div id="ombraOverlay" class="ombra-hijack-overlay hidden">
+    <div id="ombraOverlayKicker" class="ombra-hijack-kicker">// INTERFERENZA SEGNALE — OMBRA //</div>
+    <div id="ombraOverlayText" class="ombra-hijack-text"></div>
+  </div>
+
+  <script src="assets/mascotte.js"></script>
+  <script>
+    // INSERISCI QUI L'URL /exec DELLA TUA WEB APP GOOGLE APPS SCRIPT
+    const API_URL = "https://script.google.com/macros/s/AKfycbw1bAjVXi-2t1QbIhwDXx1r7Wzk-auF1ojZQzsGA4o8NqoMjq3vMVRUQ8TaFYVz8gMqAQ/exec";
+
+    const SESSION_KEY = "his_admin_session";
+    let sessioneAdmin = sessionStorage.getItem(SESSION_KEY) || "";
+    let ultimoStatoLive = null;
+    let finaleCaricata = false;
+    let pollInterval = null;
+    let timerInterval = null;
+
+    /* ======================================================================
+       CHIAMATE API POST (text/plain per evitare preflight CORS su Apps Script)
+       ====================================================================== */
+    async function apiCall(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    /* ======================================================================
+       LOGIN / LOGOUT REGIA
+       ====================================================================== */
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById("pinInput").value.trim();
+      const btn = document.getElementById("loginBtn");
+      const errBox = document.getElementById("loginError");
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+
+      try {
+        const resp = await apiCall({ action: "login", pin });
+        if (resp.ok && resp.data && resp.data.sessione) {
+          sessioneAdmin = resp.data.sessione;
+          sessionStorage.setItem(SESSION_KEY, sessioneAdmin);
+          avviaMonitor();
+        } else {
+          errBox.textContent = resp.error === "BLOCCATO"
+            ? "Troppi tentativi errati. Accesso regia bloccato per 10 minuti."
+            : "PIN non valido. Riprova.";
+          errBox.classList.remove("hidden");
+        }
+      } catch (err) {
+        errBox.textContent = "Errore di connessione con il server Apps Script.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function esciRegia() {
+      sessionStorage.removeItem(SESSION_KEY);
+      sessioneAdmin = "";
+      clearInterval(pollInterval);
+      clearInterval(timerInterval);
+      document.getElementById("regiaApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("pinInput").value = "";
+    }
+
+    function avviaMonitor() {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("regiaApp").classList.remove("hidden");
+      aggiornaLive();
+      clearInterval(pollInterval);
+      clearInterval(timerInterval);
+      pollInterval = setInterval(aggiornaLive, 4000);
+      timerInterval = setInterval(aggiornaTimerLocale, 500);
+    }
+
+    /* ======================================================================
+       POLLING LIVE & RENDER HUD
+       ====================================================================== */
+    async function aggiornaLive() {
+      if (!sessioneAdmin) return;
+      try {
+        const resp = await apiCall({ action: "live", sessione: sessioneAdmin });
+        if (!resp.ok) {
+          if (resp.error === "NON_AUTORIZZATO") esciRegia();
+          return;
+        }
+        ultimoStatoLive = resp.data;
+        renderRegia(resp.data);
+      } catch (err) {
+        console.warn("Polling live momentaneamente non riuscito:", err);
+      }
+    }
+
+    function renderRegia(data) {
+      // Badge stato
+      const badge = document.getElementById("statusBadge");
+      const statusText = document.getElementById("statusText");
+      badge.className = "status-badge status-" + data.stato_gioco;
+      const labels = {
+        attesa: "IN ATTESA SQUADRE",
+        in_corso: "GARA IN CORSO",
+        pausa: "GARA IN PAUSA",
+        finita: data.rivela ? "CLASSIFICA UFFICIALE" : "TEMPO SCADUTO"
+      };
+      statusText.textContent = labels[data.stato_gioco] || data.stato_gioco;
+
+      // Contatori HUD
+      document.getElementById("readyCounter").textContent = `${data.squadre_pronte} / ${data.squadre_totali}`;
+      document.getElementById("roundHud").textContent = `${data.round_aperto} / 5`;
+      document.getElementById("roundSelect").value = String(data.round_aperto);
+
+      // Visibilità pulsanti comando in base allo stato
+      document.getElementById("btnStart").disabled = (data.stato_gioco === "in_corso");
+      document.getElementById("btnPause").classList.toggle("hidden", data.stato_gioco !== "in_corso");
+      document.getElementById("btnResume").classList.toggle("hidden", data.stato_gioco !== "pausa");
+      document.getElementById("btnStop").disabled = (data.stato_gioco === "finita" || data.stato_gioco === "attesa");
+
+      // Coda eventi OMBRA & Overlay
+      renderOmbraQueue(data.coda_ombra || []);
+      renderOmbraOverlay(data.evento_ombra);
+
+      // Switch tra griglia live e classifica finale rivelata
+      if (data.rivela) {
+        document.getElementById("liveSection").classList.add("hidden");
+        document.getElementById("finaleSection").classList.remove("hidden");
+        if (!finaleCaricata) {
+          caricaClassificaFinale();
+        }
+      } else {
+        finaleCaricata = false;
+        document.getElementById("finaleSection").classList.add("hidden");
+        document.getElementById("liveSection").classList.remove("hidden");
+        renderGrigliaSquadre(data.squadre || [], data.totale_step || 10);
+      }
+
+      aggiornaTimerLocale();
+    }
+
+    function aggiornaTimerLocale() {
+      if (!ultimoStatoLive) return;
+      const el = document.getElementById("timerDisplay");
+      let ms = 0;
+
+      if (ultimoStatoLive.stato_gioco === "attesa") {
+        ms = 90 * 60 * 1000;
+      } else if (ultimoStatoLive.stato_gioco === "pausa") {
+        ms = Number(ultimoStatoLive.tempo_residuo_ms) || 0;
+      } else if (ultimoStatoLive.stato_gioco === "in_corso" && ultimoStatoLive.fine_gioco > 0) {
+        ms = Math.max(0, Number(ultimoStatoLive.fine_gioco) - Date.now());
+      } else {
+        ms = 0;
+      }
+
+      const totSec = Math.ceil(ms / 1000);
+      const min = String(Math.floor(totSec / 60)).padStart(2, "0");
+      const sec = String(totSec % 60).padStart(2, "0");
+      el.textContent = `${min}:${sec}`;
+    }
+
+    function renderGrigliaSquadre(squadre, totaleStep) {
+      const grid = document.getElementById("teamsGrid");
+      grid.innerHTML = squadre.map(sq => {
+        const pct = Math.min(100, Math.round((sq.inviate / totaleStep) * 100));
+        const avatar = buildTeamAvatarSVG(sq.team, getTeamColor(sq.team));
+        const tileClass = [
+          "team-tile",
+          sq.pronta ? "is-ready" : "",
+          sq.inviate >= totaleStep ? "is-complete" : ""
+        ].filter(Boolean).join(" ");
 
         return `
-          <div class="team-row ${rowExtraClass}" style="--team-color: ${teamColor};">
-            <div class="rank-num">#${String(pos).padStart(2, "0")}</div>
-
-            <div class="team-info">
-              <div class="team-name">${escapeHtml(sq.nome)}</div>
-              <div class="team-state-tag">${stateText}</div>
-            </div>
-
-            <div class="progress-track-wrapper">
-              <div class="pixel-runner ${runnerState}" style="left: ${leftCss};">
-                <span class="pixel-emote"></span>
-                ${avatarSvg}
+          <article class="${tileClass}">
+            <div class="team-tile-top">
+              <div class="team-avatar-wrap avatar-blink">${avatar}</div>
+              <div class="team-info">
+                <div class="team-id-row">
+                  <span>TEAM #${String(sq.team).padStart(2, "0")}</span>
+                  <span class="team-ready-tag ${sq.pronta ? "ready" : "waiting"}">
+                    ${sq.pronta ? "PRONTA" : "ATTESA"}
+                  </span>
+                </div>
+                <div class="team-name" title="${escapeHtml(sq.nome)}">${escapeHtml(sq.nome)}</div>
               </div>
-              ${barHtml}
             </div>
+            <div class="team-progress-row">
+              <span>STEP INVIATI</span>
+              <span class="team-progress-count">${sq.inviate} / ${totaleStep}</span>
+            </div>
+            <div class="team-progress-bar">
+              <div class="team-progress-fill" style="width:${pct}%"></div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
 
-            <div class="step-counter">
-              ${done}<span>/${totaleStep}</span>
+    /* ======================================================================
+       COMANDI ADMIN & CONSOLE OMBRA
+       ====================================================================== */
+    async function inviaComando(comando, parametro = null) {
+      if (!sessioneAdmin) return;
+      const resp = await apiCall({
+        action: "admin",
+        sessione: sessioneAdmin,
+        comando,
+        parametro
+      });
+      if (resp.ok) {
+        await aggiornaLive();
+      } else {
+        alert("Errore comando regia: " + (resp.error || "ERRORE_INTERNO"));
+      }
+    }
+
+    function confermaComando(comando, messaggio) {
+      if (confirm(messaggio)) {
+        inviaComando(comando);
+      }
+    }
+
+    function confermaReset() {
+      const check = prompt("ATTENZIONE: azzera tutte le risposte, gli aiuti e i nomi squadra.\nScrivi RESET per confermare:");
+      if (check && check.trim().toUpperCase() === "RESET") {
+        inviaComando("reset");
+      }
+    }
+
+    function cambiaRound(valore) {
+      inviaComando("round", Number(valore));
+    }
+
+    function toggleOmbraConsole() {
+      document.getElementById("ombraConsole").classList.toggle("hidden");
+    }
+
+    function renderOmbraQueue(coda) {
+      const box = document.getElementById("ombraQueueList");
+      if (!coda.length) {
+        box.innerHTML = `<div style="color:var(--text-muted); font-size:0.82rem;">Nessun evento nella scheda Eventi_OMBRA.</div>`;
+        return;
+      }
+      box.innerHTML = coda.map(ev => {
+        const mostrato = ev.stato.toLowerCase() === "mostrato";
+        return `
+          <div class="ombra-queue-item ${mostrato ? "shown" : ""}">
+            <div style="min-width:0;">
+              <div style="font-size:0.7rem; color:var(--its-magenta); text-transform:uppercase;">
+                ${escapeHtml(ev.id)} · ${escapeHtml(ev.tipo)} (${ev.durata_s}s) ${mostrato ? "· GIÀ MOSTRATO" : ""}
+              </div>
+              <div style="font-size:0.84rem; color:#fff;">${escapeHtml(ev.testo)}</div>
             </div>
+            <button class="cyber-btn cyber-btn-magenta" style="padding:6px 10px; font-size:0.75rem;" onclick="lanciaOmbraId('${escapeHtml(ev.id)}')">
+              LANCIA
+            </button>
           </div>
         `;
       }).join("");
     }
 
+    function lanciaOmbraId(id) {
+      inviaComando("ombra", { id });
+    }
+
+    function lanciaOmbraCustom() {
+      const testo = document.getElementById("ombraCustomText").value.trim();
+      const tipo = document.getElementById("ombraCustomType").value;
+      const durata_s = Number(document.getElementById("ombraCustomDuration").value) || 20;
+      if (!testo) return;
+      inviaComando("ombra", { testo, tipo, durata_s });
+      document.getElementById("ombraCustomText").value = "";
+    }
+
+    function renderOmbraOverlay(evento) {
+      const overlay = document.getElementById("ombraOverlay");
+      if (!evento || Date.now() > Number(evento.scade_ms)) {
+        overlay.classList.add("hidden");
+        return;
+      }
+      document.getElementById("ombraOverlayKicker").textContent =
+        `// INTERFERENZA SEGNALE — OMBRA [${String(evento.tipo || "ALLERTA").toUpperCase()}] //`;
+      document.getElementById("ombraOverlayText").textContent = evento.testo;
+      overlay.classList.remove("hidden");
+    }
+
+    /* ======================================================================
+       CLASSIFICA FINALE & DEBRIEF (Solo dopo RIVELA CLASSIFICA)
+       ====================================================================== */
     async function caricaClassificaFinale() {
-      try {
-        const res = await callApi({ action: "finale" });
-        if (!res.ok) return;
+      const resp = await apiCall({ action: "finale", sessione: sessioneAdmin });
+      if (!resp.ok || !resp.data) return;
+      finaleCaricata = true;
 
-        document.getElementById("liveView").classList.add("hidden");
-        document.getElementById("finalView").classList.remove("hidden");
+      const classifica = resp.data.classifica || [];
+      const riepilogo = resp.data.riepilogo_sfide || [];
 
-        const tbody = document.getElementById("finalTableBody");
-        tbody.innerHTML = res.data.classifica.map(r => {
-          const podCls = r.posizione <= 3 ? `podium-${r.posizione}` : "";
-          return `
-            <tr class="${podCls}">
-              <td>#${r.posizione}</td>
-              <td>${escapeHtml(r.nome)}</td>
-              <td>${r.concluse} / 10</td>
-              <td>+${r.bonus}</td>
-              <td><strong>${r.punti} PT</strong></td>
-            </tr>
-          `;
-        }).join("");
-        classificaGiaMostrata = true;
-      } catch (e) {
-        console.error("Errore caricamento classifica finale:", e);
-      }
+      // Podio Top 3
+      const top3 = classifica.slice(0, 3);
+      document.getElementById("podiumGrid").innerHTML = top3.map((row, idx) => {
+        const rank = idx + 1;
+        const avatar = buildTeamAvatarSVG(row.team_id, getTeamColor(row.team_id));
+        return `
+          <div class="cyber-panel podium-card rank-${rank}">
+            <div class="podium-rank">#${rank} POSTO</div>
+            <div class="podium-avatar avatar-blink">${avatar}</div>
+            <div class="podium-name">${escapeHtml(row.nome)}</div>
+            <div class="podium-score">${row.punti} PT</div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">
+              ${row.giuste}/10 sfide corrette · ${row.bonus} bonus
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Tabella completa
+      document.getElementById("classificaBody").innerHTML = classifica.map(row => `
+        <tr>
+          <td><strong>#${row.posizione}</strong></td>
+          <td>${escapeHtml(row.nome)} <span style="color:var(--text-muted); font-size:0.75rem;">(Team ${row.team_id})</span></td>
+          <td>${row.giuste} / 10</td>
+          <td>${row.bonus}</td>
+          <td style="color:var(--its-mint); font-weight:900;">${row.punti}</td>
+        </tr>
+      `).join("");
+
+      // Riepilogo sfide
+      document.getElementById("riepilogoSfideBody").innerHTML = riepilogo.map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.sfida_id)}</strong></td>
+          <td>F${s.fase}</td>
+          <td>${escapeHtml(s.titolo)}</td>
+          <td style="color:var(--its-mint);">${s.giuste} / ${s.assegnate}</td>
+        </tr>
+      `).join("");
     }
 
-    async function aggiornaLive() {
-      try {
-        const res = await callApi({ action: "live" });
-        if (!res.ok) return;
-
-        const d = res.data;
-        const statoKey = STATO_LABELS[d.stato_gioco] ? d.stato_gioco : "attesa";
-        const info = STATO_LABELS[statoKey];
-
-        const badge = document.getElementById("statusBadge");
-        badge.className = "status-badge " + info.cls;
-        document.getElementById("statusText").textContent = info.badge;
-        document.getElementById("roundNum").textContent = d.round_aperto;
-
-        document.getElementById("bannerMsg").innerHTML = info.banner;
-        document.getElementById("bannerCode").textContent = info.code;
-
-        fineGiocoTarget = parseFineGioco(d.fine_gioco);
-        aggiornaTimer();
-
-        if (d.stato_gioco === "finita" && d.rivela) {
-          if (!classificaGiaMostrata) await caricaClassificaFinale();
-          return;
-        } else {
-          classificaGiaMostrata = false;
-          document.getElementById("finalView").classList.add("hidden");
-          document.getElementById("liveView").classList.remove("hidden");
-        }
-
-        const totaleStep = Number(d.totale_step || TOTALE_STEP_DEFAULT);
-        renderLeaderboard(d.squadre, totaleStep);
-      } catch (err) {
-        console.error("Errore polling GM:", err);
-      }
+    // Ripristina sessione regia se già loggato nella scheda
+    if (sessioneAdmin) {
+      avviaMonitor();
     }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key.toLowerCase() === "f") {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else {
-          document.exitFullscreen().catch(() => {});
-        }
-      } else if (e.code === "Space") {
-        e.preventDefault();
-        aggiornaLive();
-      }
-    });
-
-    setInterval(aggiornaTimer, 1000);
-    setInterval(aggiornaLive, 5000);
-    aggiornaLive();
   </script>
 </body>
 </html>
