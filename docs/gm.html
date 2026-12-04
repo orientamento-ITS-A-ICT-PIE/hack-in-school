@@ -33,7 +33,7 @@
 
       <div class="timer-box">
         <div class="timer-label">TEMPO RIMANENTE</div>
-        <div id="timerDisplay" class="timer-value">--:--</div>
+        <div id="timerDisplay" class="timer-value">--:--:--</div>
       </div>
     </div>
   </header>
@@ -92,6 +92,15 @@
       "#3A86FF", // Blu Cobalto
       "#2EC4B6"  // Turchese
     ];
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function buildTeamAvatarSVG(teamId, mainColor) {
       const id = Number(teamId) || 1;
@@ -168,8 +177,11 @@
 
     function parseFineGioco(val) {
       if (!val) return null;
+      if (typeof val === "number" && !isNaN(val)) return val;
+
       const str = String(val).trim();
       if (!str) return null;
+      if (/^\d{13}$/.test(str)) return Number(str);
 
       const matchSoloOra = str.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
       if (matchSoloOra) {
@@ -205,17 +217,19 @@
     function aggiornaTimer() {
       const el = document.getElementById("timerDisplay");
       if (!fineGiocoTarget) {
-        el.textContent = "--:--";
+        el.textContent = "--:--:--";
         return;
       }
       const diff = fineGiocoTarget - Date.now();
       if (diff <= 0) {
-        el.textContent = "00:00";
+        el.textContent = "00:00:00";
         return;
       }
-      const min = Math.floor(diff / 60000);
-      const sec = Math.floor((diff % 60000) / 1000);
-      el.textContent = String(min).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+      const totalSec = Math.floor(diff / 1000);
+      const ore = Math.floor(totalSec / 3600);
+      const min = Math.floor((totalSec % 3600) / 60);
+      const sec = totalSec % 60;
+      el.textContent = [ore, min, sec].map(v => String(v).padStart(2, "0")).join(":");
     }
 
     function renderLeaderboard(squadre, totaleStep) {
@@ -251,9 +265,6 @@
           stateText = "IDEA! INVIO RISPOSTA SUL NOTEBOOK...";
         }
 
-        // Posizione precisa della mascotte:
-        // Se completa (10/10): all'estremità destra sopra il blocco 10
-        // Se in corso (0..9): allineata esattamente al nodo raggiunto sul circuito
         let leftCss = "16px";
         if (isComplete) {
           leftCss = "calc(100% - 22px)";
@@ -262,7 +273,6 @@
           leftCss = `calc(16px + (100% - 32px) * ${nodeRatio.toFixed(4)})`;
         }
 
-        // Barra: Opzione A (blocchi obliqui 01..10) se 10/10, altrimenti Opzione C (circuito a 10 nodi)
         let barHtml = "";
         if (isComplete) {
           let blocks = "";
@@ -294,7 +304,7 @@
             <div class="rank-num">#${String(pos).padStart(2, "0")}</div>
 
             <div class="team-info">
-              <div class="team-name">${sq.nome}</div>
+              <div class="team-name">${escapeHtml(sq.nome)}</div>
               <div class="team-state-tag">${stateText}</div>
             </div>
 
@@ -328,7 +338,7 @@
           return `
             <tr class="${podCls}">
               <td>#${r.posizione}</td>
-              <td>${r.nome}</td>
+              <td>${escapeHtml(r.nome)}</td>
               <td>${r.concluse} / 10</td>
               <td>+${r.bonus}</td>
               <td><strong>${r.punti} PT</strong></td>
@@ -359,6 +369,7 @@
         document.getElementById("bannerCode").textContent = info.code;
 
         fineGiocoTarget = parseFineGioco(d.fine_gioco);
+        aggiornaTimer();
 
         if (d.stato_gioco === "finita" && d.rivela) {
           if (!classificaGiaMostrata) await caricaClassificaFinale();

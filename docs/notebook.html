@@ -11,6 +11,7 @@
   <header>
     <h1>HACK/IN/SCHOOL</h1>
     <div id="team-header">Caricamento...</div>
+    <div>Tempo rimanente: <strong id="timer-display">--:--:--</strong></div>
     <div id="net-banner" style="display:none; font-weight:bold;">
       ⚠️ Connessione assente, riprova.
     </div>
@@ -39,11 +40,17 @@
     </div>
   </section>
 
-  <!-- Vista 3: Gioco finito -->
-  <section id="view-finito" style="display:none;">
+  <!-- Vista 3: Gioco in pausa -->
+  <section id="view-pausa" style="display:none;">
+    <h2>Sistema Sospeso</h2>
+    <p>La regia ha messo temporaneamente in pausa l'operazione. Attendi il ripristino...</p>
+  </section>
+
+  <!-- Vista 4: Gioco finito -->
+  <section id="view-finita" style="display:none;">
     <h2>Tempo Scaduto</h2>
     <p>L'operazione è terminata. Guarda il maxischermo per i risultati.</p>
-    <div id="riepilogo-finito"></div>
+    <div id="riepilogo-finita"></div>
   </section>
 
   <!-- Vista Errore QR / Token -->
@@ -58,18 +65,51 @@
     const TEAM = params.get("t");
     const TOKEN = params.get("k");
 
-    // Stato locale per non perdere mai testi digitati o timer durante il polling
     const draftInputs = {};
-    const activeCooldowns = {}; // sfidaId -> timestamp scadenza blocco
+    const activeCooldowns = {};
+    let fineGiocoTarget = null;
+    let lastRenderedHash = "";
+
+    const ERROR_MESSAGES = {
+      TOKEN_NON_VALIDO: "QR non valido, chiama un facilitatore.",
+      GIOCO_NON_ATTIVO: "La sfida non è attiva in questo momento.",
+      SFIDA_NON_APERTA: "Questa sfida non è ancora disponibile.",
+      TROPPI_TENTATIVI: "Troppi tentativi errati, attendi prima di riprovare.",
+      NESSUN_AIUTO_RIMASTO: "Nessun altro aiuto disponibile per questa sfida.",
+      SERVER_OCCUPATO: "Sistema momentaneamente occupato, riprova tra un attimo.",
+      ERRORE_INTERNO: "Errore temporaneo di sistema, riprova."
+    };
+
+    function formatError(code) {
+      return ERROR_MESSAGES[code] || ("Errore di sistema: " + code);
+    }
 
     function showOnlyView(viewId) {
-      ["view-attesa", "view-gioco", "view-finito", "view-errore"].forEach(id => {
+      ["view-attesa", "view-gioco", "view-pausa", "view-finita", "view-errore"].forEach(id => {
         document.getElementById(id).style.display = (id === viewId) ? "block" : "none";
       });
     }
 
     function setOffline(isOffline) {
       document.getElementById("net-banner").style.display = isOffline ? "block" : "none";
+    }
+
+    function formatDurationHHMMSS(ms) {
+      if (ms <= 0) return "00:00:00";
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    function aggiornaTimer() {
+      const el = document.getElementById("timer-display");
+      if (!fineGiocoTarget) {
+        el.textContent = "--:--:--";
+        return;
+      }
+      el.textContent = formatDurationHHMMSS(fineGiocoTarget - Date.now());
     }
 
     async function loadStato() {
@@ -85,10 +125,7 @@
 
         if (!res.ok) {
           document.getElementById("team-header").textContent = "Errore";
-          document.getElementById("errore-testo").textContent =
-            res.error === "TOKEN_NON_VALIDO"
-              ? "QR non valido, chiama un facilitatore"
-              : "Errore di sistema: " + res.error;
+          document.getElementById("errore-testo").textContent = formatError(res.error);
           showOnlyView("view-errore");
           return;
         }
@@ -103,15 +140,26 @@
       document.getElementById("team-header").textContent =
         `${data.squadra} | Bonus trovati: ${data.bonus_trovati}`;
 
+      fineGiocoTarget = data.fine_gioco ? Number(data.fine_gioco) : null;
+      aggiornaTimer();
+
       if (data.stato_gioco === "attesa") {
+        lastRenderedHash = "";
         showOnlyView("view-attesa");
         return;
       }
 
-      if (data.stato_gioco === "finito") {
-        showOnlyView("view-finito");
+      if (data.stato_gioco === "pausa") {
+        lastRenderedHash = "";
+        showOnlyView("view-pausa");
+        return;
+      }
+
+      if (data.stato_gioco === "finita") {
+        lastRenderedHash = "";
+        showOnlyView("view-finita");
         const risolte = data.sfide.filter(s => s.risolta);
-        document.getElementById("riepilogo-finito").innerHTML =
+        document.getElementById("riepilogo-finita").innerHTML =
           `<p>Sfide risolte: ${risolte.length} | Bonus trovati: ${data.bonus_trovati}</p>`;
         return;
       }
@@ -119,7 +167,16 @@
       // Stato: in_corso
       showOnlyView("view-gioco");
 
-      // Salva eventuale testo che l'utente sta scrivendo prima di ridisegnare
+      // Non ridisegnare se i dati delle sfide non sono cambiati o se l'utente sta digitando
+      const newHash = JSON.stringify(data.sfide);
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && activeEl.tagName === "INPUT" && activeEl.id.startsWith("input-");
+
+      if (newHash === lastRenderedHash || isTyping) {
+        return;
+      }
+      lastRenderedHash = newHash;
+
       data.sfide.forEach(s => {
         const inp = document.getElementById("input-" + s.id);
         if (inp) draftInputs[s.id] = inp.value;
@@ -133,9 +190,8 @@
       } else {
         data.sfide.forEach(s => {
           html += `<fieldset id="card-${s.id}" style="margin-bottom: 16px;">
-            <legend><strong>${s.id} – ${escapeHtml(s.titolo)}</strong> (${s.risolta ? "RISOLTA" : "APERTA"})</legend>`;
+            <legend><strong>${escapeHtml(s.id)} – ${escapeHtml(s.titolo)}</strong> (${s.risolta ? "RISOLTA" : "APERTA"})</legend>`;
 
-          // Aiuti già sbloccati (visibili sempre, sia prima che dopo aver risolto)
           if (s.aiuti && s.aiuti.length > 0) {
             html += `<div><strong>Aiuti sbloccati:</strong><ul>`;
             s.aiuti.forEach((testoAiuto, i) => {
@@ -165,8 +221,6 @@
       }
 
       container.innerHTML = html;
-
-      // Riattiva eventuali timer di blocco ancora in corso
       Object.keys(activeCooldowns).forEach(sId => aggiornaTimerBlocco(sId));
     }
 
@@ -199,7 +253,7 @@
           if (res.error === "TROPPI_TENTATIVI" && res.data?.attendi_secondi) {
             avviaBlocco(sfidaId, res.data.attendi_secondi);
           } else {
-            msg.textContent = "Errore: " + res.error;
+            msg.textContent = formatError(res.error);
             btn.disabled = false;
           }
           return;
@@ -208,6 +262,7 @@
         const d = res.data;
         if (d.esito === "giusta") {
           delete draftInputs[sfidaId];
+          lastRenderedHash = "";
           if (sfidaId === "BONUS") {
             inp.value = "";
             msg.textContent = "✅ BONUS TROVATO! " + d.frammento;
@@ -215,11 +270,11 @@
           await loadStato();
         } else if (d.esito === "gia_risolta") {
           delete draftInputs[sfidaId];
+          lastRenderedHash = "";
           if (sfidaId === "BONUS") inp.value = "";
           msg.textContent = "ℹ️ Hai già riscattato questa flag!";
           await loadStato();
         } else {
-          // Sbagliata: il testo resta nel campo!
           if (d.attendi_secondi > 0) {
             avviaBlocco(sfidaId, d.attendi_secondi);
           } else {
@@ -238,7 +293,6 @@
       const msg = document.getElementById("msg-" + sfidaId);
       const btnAiuto = document.getElementById("btn-aiuto-" + sfidaId);
 
-      // Conferma richiesta dal brief
       const ok = window.confirm("Questo aiuto costa punti. Vuoi sbloccarlo?");
       if (!ok) return;
 
@@ -255,13 +309,12 @@
         setOffline(false);
 
         if (!res.ok) {
-          msg.textContent = res.error === "NESSUN_AIUTO_RIMASTO"
-            ? "Nessun altro aiuto disponibile per questa sfida."
-            : "Errore: " + res.error;
+          msg.textContent = formatError(res.error);
           if (btnAiuto) btnAiuto.disabled = false;
           return;
         }
 
+        lastRenderedHash = "";
         await loadStato();
       } catch (err) {
         setOffline(true);
@@ -304,9 +357,10 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Avvio + polling ogni 30 secondi
+    const pollMs = (typeof CONFIG !== "undefined" && CONFIG.POLL_STATO_MS) ? CONFIG.POLL_STATO_MS : 15000;
     loadStato();
-  setInterval(aggiornaStato, 15000 + Math.floor(Math.random() * 3000));
+    setInterval(aggiornaTimer, 1000);
+    setInterval(loadStato, pollMs + Math.floor(Math.random() * 3000));
   </script>
 </body>
 </html>
