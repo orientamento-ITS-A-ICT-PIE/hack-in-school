@@ -3,3 +3,14 @@ sfide.csv
 qr_generati/
 *.env
 .DS_Store
+
+# Generatore partita: output segreti (risposte, token)
+out/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Documentazione interna (non pubblicare: la repo è pubblica)
+documentazione per AI/
