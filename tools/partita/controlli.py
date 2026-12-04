@@ -224,7 +224,9 @@ def esegui_controlli(
         aiuti_norm = normalizza(" ".join(s.aiuti))
         for v in s.varianti:
             risp = normalizza(v.risposta)
-            if len(risp) >= 3 and risp in aiuti_norm:
+            # confronto a parola intera: un codice come "ABE" non deve risultare
+            # "trovato" dentro una parola qualsiasi come "ALFABETICO"
+            if len(risp) >= 3 and re.search(rf"(?<![A-Z0-9]){re.escape(risp)}(?![A-Z0-9])", aiuti_norm):
                 err_9.append(f"{s.sfida_id}: aiuto contiene risposta variante {v.numero} ('{risp}')")
 
     esiti.append(

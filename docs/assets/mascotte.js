@@ -40,8 +40,8 @@ function normalizzaRisposta(raw) {
   return String(raw || "")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9\s\-_]/g, "")
-    .toUpperCase()
+    .toUpperCase()                       // PRIMA maiuscolo...
+    .replace(/[^A-Z0-9\s\-_]/g, "")       // ...POI filtro: identico a tools/partita/normalizza.py e Game.gs
     .replace(/\s+/g, " ")
     .trim();
 }

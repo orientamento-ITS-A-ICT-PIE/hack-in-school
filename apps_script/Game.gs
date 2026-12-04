@@ -7,7 +7,7 @@
  * - SHEET_ID  : ID del Google Foglio dell'evento
  */
 
-const CACHE_TTL_STATIC = 10; // secondi
+const CACHE_TTL_STATIC = 60; // secondi (dati che non cambiano durante la gara)
 const CACHE_TTL_LIVE   = 4;  // secondi
 const SESSION_TTL_SEC  = 4 * 3600; // 4 ore
 const LOCK_TIMEOUT_MS  = 12000;
@@ -82,12 +82,18 @@ function getAdminPin() {
   return String(pin).trim();
 }
 
+function contieneParolaVietata(nomeNormalizzato) {
+  // Confronto a PAROLA INTERA: "RADIO", "STUDIO", "AUDIO" non devono essere bloccati per "DIO".
+  const parole = nomeNormalizzato.split(/[\s\-_]+/);
+  return parole.some(p => PAROLE_VIETATE.includes(p));
+}
+
 function normalizzaRisposta(raw) {
   return String(raw || "")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9\s\-_]/g, "")
-    .toUpperCase()
+    .toUpperCase()                       // PRIMA maiuscolo...
+    .replace(/[^A-Z0-9\s\-_]/g, "")       // ...POI filtro: identico a tools/partita/normalizza.py
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -152,8 +158,16 @@ function setConfigValue(ss, chiave, valore) {
   sheet.appendRow([chiave, valore]);
 }
 
-function checkAutoScadenza(ss, cfg) {
+function checkAutoScadenza(ss, cfg, lockGiaPreso) {
   if (cfg.stato_gioco === "in_corso" && cfg.fine_gioco > 0 && Date.now() >= cfg.fine_gioco) {
+    if (lockGiaPreso) {
+      // Il chiamante tiene già il lock: chiudi direttamente (evita di rilasciare il suo lock)
+      setConfigValue(ss, "stato_gioco", "finita");
+      logEvento(ss, 0, "AUTO_FINE", "Timer scaduto automaticamente");
+      invalidaCacheGlobale();
+      cfg.stato_gioco = "finita";
+      return cfg;
+    }
     const lock = LockService.getScriptLock();
     if (lock.tryLock(5000)) {
       try {
@@ -181,8 +195,30 @@ function logEvento(ss, teamId, azione, dettagli) {
 }
 
 function invalidaCacheGlobale() {
+  // Solo i dati che cambiano durante la gara. I dati statici (Sfide, Varianti,
+  // Assegnazioni, Dossier, Bonus) restano in cache: si azzerano solo con reset.
+  CacheService.getScriptCache().remove("LIVE_DATA");
+}
+
+const SCHEDE_STATICHE = ["Sfide", "Varianti", "Assegnazioni", "Dossier", "Bonus"];
+
+/**
+ * Legge una scheda che NON cambia durante la gara, con cache di CACHE_TTL_STATIC secondi.
+ * Riduce drasticamente le letture del Foglio quando 40+ telefoni interrogano `stato`.
+ */
+function readStatic(ss, sheetName) {
   const cache = CacheService.getScriptCache();
-  cache.removeAll(["STATIC_DATA", "LIVE_DATA"]);
+  const chiave = "STATIC_" + sheetName;
+  const salvato = cache.get(chiave);
+  if (salvato) return JSON.parse(salvato);
+  const righe = readSheetObjects(ss, sheetName);
+  const json = JSON.stringify(righe);
+  if (json.length < 90000) cache.put(chiave, json, CACHE_TTL_STATIC); // limite CacheService: 100 KB per voce
+  return righe;
+}
+
+function invalidaCacheStatica() {
+  CacheService.getScriptCache().removeAll(SCHEDE_STATICHE.map(n => "STATIC_" + n));
 }
 
 /* ==========================================================================
@@ -238,13 +274,26 @@ function handleStato(req) {
   const sq = validaSquadra(ss, req);
   if (!sq) return jsonErr("TOKEN_NON_VALIDO");
 
-  const sfideCatalogo = readSheetObjects(ss, "Sfide");
-  const varianti = readSheetObjects(ss, "Varianti");
-  const assegnazioni = readSheetObjects(ss, "Assegnazioni").filter(a => Number(a.team_id) === sq.team_id);
+  // Telefono non autorizzato (anti-sabotaggio): nessuna sfida, risposta o dossier.
+  // Vede solo che deve inserire il PIN dispositivo mostrato sul telefono della squadra.
+  if (!sq.dispositivo_autorizzato) {
+    return jsonOk({
+      team_id: sq.team_id,
+      squadra: sq.nome_codice || ("Squadra #" + sq.team_id),
+      nome_confermato: sq.nome_confermato,
+      dispositivo_autorizzato: false,
+      pin_dispositivo: null,
+      stato_gioco: cfg.stato_gioco
+    });
+  }
+
+  const sfideCatalogo = readStatic(ss, "Sfide");
+  const varianti = readStatic(ss, "Varianti");
+  const assegnazioni = readStatic(ss, "Assegnazioni").filter(a => Number(a.team_id) === sq.team_id);
   const risposte = readSheetObjects(ss, "Risposte").filter(r => Number(r.team_id) === sq.team_id);
   const risposteBonus = readSheetObjects(ss, "Risposte_bonus").filter(r => Number(r.team_id) === sq.team_id);
   const aiutiUsati = readSheetObjects(ss, "Aiuti").filter(a => Number(a.team_id) === sq.team_id);
-  const dossierRows = readSheetObjects(ss, "Dossier").sort((a, b) => Number(a.capitolo) - Number(b.capitolo));
+  const dossierRows = readStatic(ss, "Dossier").slice().sort((a, b) => Number(a.capitolo) - Number(b.capitolo));
 
   const sfideById = {};
   sfideCatalogo.forEach(s => { sfideById[String(s.sfida_id).trim()] = s; });
@@ -357,7 +406,7 @@ function handleSetNome(req) {
     if (!/^[a-zA-Z0-9À-ÿ _\-]+$/.test(rawNome)) return jsonErr("NOME_NON_VALIDO");
 
     const normCheck = normalizzaRisposta(rawNome);
-    if (PAROLE_VIETATE.some(p => normCheck.includes(p))) {
+    if (contieneParolaVietata(normCheck)) {
       return jsonErr("NOME_NON_VALIDO");
     }
 
@@ -404,7 +453,7 @@ function handleInvia(req) {
   try {
     const ss = getSpreadsheet();
     let cfg = getConfigMap(ss);
-    cfg = checkAutoScadenza(ss, cfg);
+    cfg = checkAutoScadenza(ss, cfg, true);
     if (cfg.stato_gioco !== "in_corso") return jsonErr("GIOCO_NON_ATTIVO");
 
     const sq = validaSquadra(ss, req);
@@ -423,7 +472,7 @@ function handleInvia(req) {
         return jsonErr("BONUS_ESAURITI");
       }
 
-      const catalogoBonus = readSheetObjects(ss, "Bonus");
+      const catalogoBonus = readStatic(ss, "Bonus");
       const match = catalogoBonus.find(b => normalizzaRisposta(b.flag) === rispNorm);
       // Evita di assegnare due volte lo stesso bonus_id alla stessa squadra
       const giaPreso = match && mieiBonus.some(r => String(r.bonus_id).trim() === String(match.bonus_id).trim());
@@ -445,7 +494,7 @@ function handleInvia(req) {
       return jsonErr("FORMATO_NON_VALIDO");
     }
 
-    const assegnazione = readSheetObjects(ss, "Assegnazioni").find(
+    const assegnazione = readStatic(ss, "Assegnazioni").find(
       a => Number(a.team_id) === sq.team_id && Number(a.posizione) === posizione
     );
     if (!assegnazione) return jsonErr("ERRORE_INTERNO");
@@ -461,7 +510,7 @@ function handleInvia(req) {
 
     const sid = String(assegnazione.sfida_id).trim();
     const numVar = Number(assegnazione.variante);
-    const varObj = readSheetObjects(ss, "Varianti").find(
+    const varObj = readStatic(ss, "Varianti").find(
       v => String(v.sfida_id).trim() === sid && Number(v.variante) === numVar
     );
     if (!varObj) return jsonErr("ERRORE_INTERNO");
@@ -511,7 +560,7 @@ function handleAiuto(req) {
   try {
     const ss = getSpreadsheet();
     let cfg = getConfigMap(ss);
-    cfg = checkAutoScadenza(ss, cfg);
+    cfg = checkAutoScadenza(ss, cfg, true);
     if (cfg.stato_gioco !== "in_corso") return jsonErr("GIOCO_NON_ATTIVO");
 
     const sq = validaSquadra(ss, req);
@@ -519,7 +568,7 @@ function handleAiuto(req) {
     if (!sq.dispositivo_autorizzato) return jsonErr("NON_AUTORIZZATO");
 
     const posizione = Number(req.posizione);
-    const assegnazione = readSheetObjects(ss, "Assegnazioni").find(
+    const assegnazione = readStatic(ss, "Assegnazioni").find(
       a => Number(a.team_id) === sq.team_id && Number(a.posizione) === posizione
     );
     if (!assegnazione) return jsonErr("ERRORE_INTERNO");
@@ -538,7 +587,7 @@ function handleAiuto(req) {
     const prossimoLivello = aiutiStep.length + 1;
     if (prossimoLivello > 3) return jsonErr("NESSUN_AIUTO_RIMASTO");
 
-    const cat = readSheetObjects(ss, "Sfide").find(s => String(s.sfida_id).trim() === sid);
+    const cat = readStatic(ss, "Sfide").find(s => String(s.sfida_id).trim() === sid);
     if (!cat) return jsonErr("ERRORE_INTERNO");
 
     const costo = Number(cat["costo_aiuto_" + prossimoLivello]) || 0;
@@ -701,13 +750,16 @@ function handleAdmin(req) {
 
     switch (comando) {
       case "start": {
+        if (cfg.stato_gioco !== "attesa") return jsonErr("GIOCO_NON_ATTIVO"); // evita ripartenze accidentali a metà gara
         const durata = cfg.durata_ms || 5400000; // 90 minuti
         const fine = Date.now() + durata;
         setConfigValue(ss, "stato_gioco", "in_corso");
         setConfigValue(ss, "fine_gioco", fine);
         setConfigValue(ss, "tempo_residuo_ms", 0);
         if (parametro !== undefined && parametro !== null && parametro !== "") {
-          setConfigValue(ss, "round_aperto", Number(parametro) || 5);
+          const r0 = Number(parametro);
+          if (!Number.isInteger(r0) || r0 < 1 || r0 > 5) return jsonErr("FORMATO_NON_VALIDO");
+          setConfigValue(ss, "round_aperto", r0);
         } else if (cfg.round_aperto === 0) {
           setConfigValue(ss, "round_aperto", 5);
         }
@@ -743,7 +795,8 @@ function handleAdmin(req) {
       }
 
       case "round": {
-        const nuovoRound = Math.max(0, Math.min(5, Number(parametro)));
+        const nuovoRound = Number(parametro);
+        if (!Number.isInteger(nuovoRound) || nuovoRound < 0 || nuovoRound > 5) return jsonErr("FORMATO_NON_VALIDO");
         setConfigValue(ss, "round_aperto", nuovoRound);
         logEvento(ss, 0, "ADMIN_ROUND", "round_aperto=" + nuovoRound);
         break;
@@ -784,7 +837,8 @@ function handleAdmin(req) {
       }
 
       case "rivela": {
-        setConfigValue(ss, "stato_gioco", "finita");
+        // Mai a partita in corso o in pausa: i punteggi si svelano solo a gara chiusa
+        if (cfg.stato_gioco !== "finita") return jsonErr("GIOCO_NON_ATTIVO");
         setConfigValue(ss, "rivela_classifica", true);
         logEvento(ss, 0, "ADMIN_RIVELA", "Classifica finale sbloccata");
         break;
@@ -805,11 +859,17 @@ function handleAdmin(req) {
           shSq.getRange(2, 4, nRows, 1).setValue(false); // nome_confermato
           shSq.getRange(2, 6, nRows, 2).clearContent(); // device_id, pin_dispositivo
         }
+        const shEv = ss.getSheetByName("Eventi_OMBRA");
+        if (shEv && shEv.getLastRow() > 1) {
+          shEv.getRange(2, 6, shEv.getLastRow() - 1, 1).setValue("in coda"); // colonna stato
+        }
         setConfigValue(ss, "stato_gioco", "attesa");
+        setConfigValue(ss, "round_aperto", 0);
         setConfigValue(ss, "fine_gioco", 0);
         setConfigValue(ss, "tempo_residuo_ms", 0);
         setConfigValue(ss, "rivela_classifica", false);
         CacheService.getScriptCache().remove("EVENTO_OMBRA_ATTIVO");
+        invalidaCacheStatica();
         logEvento(ss, 0, "ADMIN_RESET", "Reset completo partita");
         break;
       }
@@ -837,11 +897,11 @@ function handleFinale(req) {
   if (!cfg.rivela_classifica) return jsonErr("CLASSIFICA_NASCOSTA");
 
   const squadre = readSheetObjects(ss, "Squadre");
-  const sfide = readSheetObjects(ss, "Sfide");
-  const assegnazioni = readSheetObjects(ss, "Assegnazioni");
+  const sfide = readStatic(ss, "Sfide");
+  const assegnazioni = readStatic(ss, "Assegnazioni");
   const risposte = readSheetObjects(ss, "Risposte");
   const risposteBonus = readSheetObjects(ss, "Risposte_bonus");
-  const catalogBonus = readSheetObjects(ss, "Bonus");
+  const catalogBonus = readStatic(ss, "Bonus");
   const aiuti = readSheetObjects(ss, "Aiuti");
 
   const sfideById = {};
@@ -919,6 +979,7 @@ function handleFinale(req) {
 
   // Statistiche per sfida per il debrief finale
   const riepilogoSfide = sfide
+    .slice()
     .sort((a, b) => String(a.sfida_id).localeCompare(String(b.sfida_id)))
     .map(s => {
       const sid = String(s.sfida_id).trim();

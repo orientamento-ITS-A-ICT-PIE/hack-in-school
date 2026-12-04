@@ -45,6 +45,12 @@ POST_RUMORE = [
 ]
 
 
+POST_TRAPPOLA = [
+    (15, "alla mia sorellina"), (16, "al mio cugino preferito"), (14, "al mio fratellino"),
+    (17, "alla mia migliore amica"), (21, "al mio capitano di squadra"),
+]
+
+
 class SfidaS01ProfiloSocial:
     sfida_id = "S01"
     fase = 1
@@ -55,9 +61,9 @@ class SfidaS01ProfiloSocial:
     bonus = (30, 20, 10)
     costi_aiuto = (15, 25, 40)
     aiuti = (
-        "Scorri tutti i post del profilo cercando un riferimento esplicito all'età raggiunta.",
+        "Scorri tutti i post: cerca quello in cui è il PROPRIETARIO del profilo a compiere gli anni, non qualcun altro.",
         "Se un post dice '18 anni oggi', l'anno di nascita si ottiene sottraendo 18 all'anno di pubblicazione del post.",
-        "Scrivi la data di nascita come 8 cifre consecutive senza barre né spazi (esempio: 05092007).",
+        "Scrivi la data di nascita come 8 cifre consecutive, senza barre né spazi: prima il giorno (2 cifre), poi il mese (2), poi l'anno (4).",
     )
     segnaposto = False
     eccezione_anti_fuga = False
@@ -94,16 +100,24 @@ class SfidaS01ProfiloSocial:
             citta = rng.choice(CITTA)
             bio = f"{rng.choice(INTERESSI)} · {citta}"
 
-            # Seleziona 4 post di contorno + il post del 18° compleanno e mescola
+            # 4 post di contorno + 1 post "trappola" sul compleanno di un'altra persona
+            # + il post del 18° compleanno. I like sono nello stesso intervallo per tutti:
+            # il post giusto non deve distinguersi per popolarità.
             scelti = rng.sample(POST_RUMORE, 4)
             posts = [
-                {"data": d, "testo": t, "likes": rng.randint(14, 89)}
+                {"data": d, "testo": t, "likes": rng.randint(20, 160)}
                 for d, t in scelti
             ]
+            eta_trappola, chi_trappola = rng.choice(POST_TRAPPOLA)
+            posts.append({
+                "data": f"{rng.randint(1, 28):02d}/{rng.randint(1, 12):02d}/2025",
+                "testo": f"Auguri {chi_trappola}! {eta_trappola} anni oggi, sei il top 🎈",
+                "likes": rng.randint(20, 160),
+            })
             posts.append({
                 "data": data_post_18,
                 "testo": "18 anni oggi! Finalmente maggiorenne, grazie a tutti per gli auguri 🎂🎉",
-                "likes": rng.randint(95, 180),
+                "likes": rng.randint(20, 160),
             })
             rng.shuffle(posts)
 

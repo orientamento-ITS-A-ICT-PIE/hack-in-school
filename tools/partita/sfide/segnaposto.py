@@ -11,7 +11,7 @@ from ..normalizza import normalizza
 
 TITOLI_CATALOGO: dict[str, tuple[int, int, str, str]] = {
     "S01": (1, 0, "Profilo Social Violato", "web"),
-    "S02": (1, 1, "Metadati Foto Rubata", "web"),
+    "S02": (1, 1, "Metadati Foto Rubata", "carta_qr"),
     "S03": (1, 2, "Chiave nel Sorgente", "web"),
     "S04": (1, 3, "Dominio Sospetto", "web"),
     "S05": (1, 4, "Geolocalizzazione Indizi", "carta_qr"),
@@ -24,7 +24,7 @@ TITOLI_CATALOGO: dict[str, tuple[int, int, str, str]] = {
     "S12": (3, 1, "Crittografia a Griglia", "carta_qr"),
     "S13": (3, 2, "PIN della Cassaforte", "carta_qr"),
     "S14": (3, 3, "Log di Accesso", "web"),
-    "S15": (3, 4, "Recupero Account", "web"),
+    "S15": (3, 4, "Recupero Account", "carta_qr"),
     "S16": (4, 0, "Cifrario di Cesare", "carta_qr"),
     "S17": (4, 1, "Codice Binario / ASCII", "carta_qr"),
     "S18": (4, 2, "Cifrario Pigpen", "carta_qr"),

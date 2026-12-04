@@ -91,10 +91,58 @@ def test_determinismo_file_csv(tmp_path: Path) -> None:
         assert b1 == b2, f"Il file {nome_csv} non è deterministico byte-per-byte"
 
 
-def test_modalita_evento_blocca_se_ci_sono_segnaposto(tmp_path: Path) -> None:
-    # Seme forte, così il blocco scatta per i segnaposto e non per il seme debole.
+def test_modalita_evento_blocca_se_ci_sono_segnaposto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Se anche una sola sfida è segnaposto, la modalità evento deve bloccare l'export."""
+    import genera_partita
+    from partita.sfide.segnaposto import crea_sfida_segnaposto
+
+    originale = genera_partita.carica_catalogo
+
+    def catalogo_con_segnaposto(seed, n_varianti=25):
+        cat = originale(seed=seed, n_varianti=n_varianti)
+        cat[0] = crea_sfida_segnaposto("S01", seed=seed, n=n_varianti)
+        return cat
+
+    monkeypatch.setattr(genera_partita, "carica_catalogo", catalogo_con_segnaposto)
     rc = esegui_cli(["--squadre", "10", "--seed", "a" * 32, "--out", str(tmp_path), "--modalita", "evento"])
     assert rc == 1
+
+
+def test_catalogo_completo_nessun_segnaposto() -> None:
+    catalogo = carica_catalogo(seed="b" * 32)
+    assert [s.sfida_id for s in catalogo] == [f"S{i:02d}" for i in range(1, 26)]
+    assert not [s.sfida_id for s in catalogo if s.segnaposto]
+    # coerenza fase / indice_fase con lo schema S01–S05 = fase 1, ecc.
+    for i, s in enumerate(catalogo):
+        assert (s.fase, s.indice_fase) == (i // 5 + 1, i % 5), s.sfida_id
+
+
+def test_modalita_evento_completa_con_seme_forte(tmp_path: Path) -> None:
+    rc = esegui_cli(["--squadre", "45", "--seed", "c" * 32, "--out", str(tmp_path), "--modalita", "evento"])
+    assert rc == 0
+
+
+@pytest.mark.parametrize("seme", ["d" * 32, "e" * 32, "f" * 32])
+def test_catalogo_stabile_su_semi_diversi(seme: str) -> None:
+    """I generatori devono riuscire con semi qualsiasi (nessun ciclo infinito, controlli verdi)."""
+    catalogo = carica_catalogo(seed=seme)
+    squadre = _genera_squadre(62)
+    assegnazioni, mappa = assegna_partita(62, catalogo, seed=seme)
+    esiti, _ = esegui_controlli(catalogo, assegnazioni, mappa, squadre, seed=seme)
+    assert all(e.superato for e in esiti), [e for e in esiti if not e.superato]
+
+
+def test_mastermind_soluzione_unica() -> None:
+    from partita.sfide.s13_pin_cassaforte import compatibili
+    catalogo = carica_catalogo(seed="g" * 32)
+    s13 = next(s for s in catalogo if s.sfida_id == "S13")
+    for v in s13.varianti:
+        tentativi = [
+            (t["pin_provato"].replace(" ", ""), (t["giuste_al_posto"], t["giuste_fuori_posto"]))
+            for t in v.dati_pubblici["tentativi"]
+        ]
+        assert compatibili(tentativi) == [v.risposta]
+
 
 def test_token_casuali_senza_token_da(tmp_path: Path) -> None:
     """Senza --token-da, due generazioni con lo stesso seme hanno token diversi."""
