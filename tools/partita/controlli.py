@@ -186,7 +186,10 @@ def esegui_controlli(
             continue
         for v in s.varianti:
             if v.dati_pubblici is not None:
-                serializzato = normalizza(json.dumps(v.dati_pubblici, ensure_ascii=False))
+                # Anche il titolo finisce nel JSON pubblico: la risposta non deve stare nemmeno lì
+                serializzato = normalizza(
+                    s.titolo + " " + json.dumps(v.dati_pubblici, ensure_ascii=False)
+                )
                 risp = normalizza(v.risposta)
                 if risp and risp in serializzato:
                     err_7.append(f"{s.sfida_id} v{v.numero}: risposta '{risp}' trovata nei dati_pubblici")

@@ -6,6 +6,7 @@
 
 ## Come leggere questo piano
 
+- **Stato:** ☐ da fare · ◐ fatto in parte · ☑ superato.
 - **Chi:** `Claude` = test che Claude può lanciare da solo dal PC; `Gonzo` = serve una persona, un telefono o il proiettore; `Insieme` = Claude prepara, Gonzo esegue.
 - **Ordine:** dall'alto in basso. I blocchi A–D non toccano persone; E–H sì.
 - **Regola d'oro:** tutti i test che scrivono dati (B, D, H) si fanno sul **Foglio di PROVA**, mai su quello dell'evento. Il simulatore fa anche un RESET.
@@ -37,8 +38,8 @@ Già esistenti in `tools/test` — **24 test, tutti superati il 9/12**.
 | ☑ `A04` | Ogni variante si risolve con i soli dati visibili, risposta unica | Claude | `test_risolutori` verde |
 | ☑ `A05` | Modalità evento rifiuta segnaposto e semi deboli | Claude | errore |
 | ☑ `A06` | I 10 controlli C01–C10 (nessuna risposta nei JSON pubblici, aiuti senza risposte, token univoci…) | Claude | tutti `[OK]` |
-| ☐ `A07` | **Nuovo:** la normalizzazione delle risposte dà lo stesso risultato in Python, nel backend (`Game.gs`) e nel telefono (`notebook.html`), su una lista di casi difficili (accenti, apostrofi, spazi doppi, `ß`, emoji, trattini) | Claude | stesso risultato nei 3 posti |
-| ☐ `A08` | **Nuovo:** il formato di ogni variante (`formato`) accetta la risposta giusta e scarta i refusi tipici | Claude | 25×25 risposte accettate |
+| ☑ `A07` | **Nuovo:** la normalizzazione delle risposte dà lo stesso risultato in Python, nel backend (`Game.gs`) e nel telefono (`notebook.html`), su una lista di casi difficili (accenti, apostrofi, spazi doppi, `ß`, emoji, trattini) | Claude | stesso risultato nei 3 posti — **9/12: superato dopo 2 correzioni** (il telefono filtrava prima di mettere in maiuscolo: `Straße` → `STRAE`; Python trattava 2 caratteri invisibili diversamente). 51 casi fissati in `tools/test/test_normalizza.py` |
+| ☑ `A08` | **Nuovo:** il formato di ogni variante (`formato`) accetta la risposta giusta e scarta i refusi tipici | Claude | 25×25 risposte accettate — **9/12: 625/625 in Python e nel browser**; scritte in minuscolo o con spazi in più passano tutte. Una lettera in più o in meno viene bloccata dal telefono in 19 sfide; nelle 6 con parole a lunghezza libera (S02, S15, S16, S18, S20, S21) no: è normale, lì conta l'invio unico |
 
 ---
 
@@ -102,23 +103,23 @@ Si fanno con `tools/simula_partita.py` (regia + 3 squadre automatiche), da compl
 
 | | Cosa | Chi | Superato se |
 | --- | --- | --- | --- |
-| ☐ `C01` | Cercare in tutta la repo (anche la storia dei commit) PIN, ID del Foglio, token, semi | Claude | niente trovato |
-| ☐ `C02` | Pagine pubblicate: sorgente di `gm.html`, `notebook.html` e pagine sfida senza risposte né PIN | Claude | niente trovato |
-| ☐ `C03` | JSON pubblici delle varianti in `docs/sfide/` senza risposte (controllo C07–C08 sui file veri) | Claude | OK |
+| ☑ `C01` | Cercare in tutta la repo (anche la storia dei commit) PIN, ID del Foglio, token, semi | Claude | niente trovato — **9/12: superato** su 11 commit. C'è solo l'indirizzo della Web App, che è pubblico per forza; i semi presenti sono solo di prova |
+| ☑ `C02` | Pagine pubblicate: sorgente di `gm.html`, `notebook.html` e pagine sfida senza risposte né PIN | Claude | niente trovato — **9/12: superato** sul sito online. `out/` non esiste online (404). L'unica "flag" nel sorgente è il bonus voluto "ispettore 01" |
+| ◐ `C03` | JSON pubblici delle varianti in `docs/sfide/` senza risposte (controllo C07–C08 sui file veri) | Claude | OK — **9/12: fatto su una partita di prova da 45 squadre** (i JSON veri non sono ancora pubblicati). Le risposte compaiono solo nelle 4 sfide "trova il dato" dichiarate (S04, S14, S22, S24). Trovato e corretto: in S20 una risposta era "CODICE", parola già nel titolo; ora il controllo guarda anche il titolo. **Da ripetere sui file veri prima dell'evento** |
 | ☐ `C04` | Il Foglio non è pubblicato sul web e non è condiviso con link aperto | Gonzo | solo account Fondazione |
 | ☐ `C05` | Uno studente prova a usare il token di un'altra squadra (link copiato) | Insieme | blocco PIN dispositivo |
-| ☐ `C06` | Uno studente manda richieste "a mano" al server (es. `admin` con sessione inventata, `invia` con posizione 11 o testo lunghissimo) | Claude | errori puliti, nessun dato scritto |
-| ☐ `C07` | Nomi squadra con codice HTML (`<b>`, `<script>`): sul monitor appaiono come testo | Claude | nessun effetto grafico |
+| ◐ `C06` | Uno studente manda richieste "a mano" al server (es. `admin` con sessione inventata, `invia` con posizione 11 o testo lunghissimo) | Claude | errori puliti, nessun dato scritto — **9/12: codice letto, prova dal vivo da fare sul Foglio di prova.** Da correggere in `Game.gs`: nessun limite di lunghezza per risposte e `device_id`; nessun blocco dopo molti PIN dispositivo sbagliati; `start` con un round non valido lascia la gara avviata a metà; `stop` funziona anche prima dell'avvio |
+| ☑ `C07` | Nomi squadra con codice HTML (`<b>`, `<script>`): sul monitor appaiono come testo | Claude | nessun effetto grafico — **9/12: superato**, con doppia protezione: il server rifiuta `<` e `>` nei nomi e il monitor mostra comunque tutto come testo |
 
 ---
 
 ## D. Carico (quanto regge con tante squadre)
 
-`tools/test-carico.js` è **vecchio** (usa le regole di prima): va riscritto.
+`tools/test-carico.js` è **vecchio** (usa le regole di prima e punta all'evento): non usarlo. Quello nuovo è `tools/test_carico.py`.
 
 | | Cosa | Chi | Superato se |
 | --- | --- | --- | --- |
-| ☐ `D01` | Riscrivere il test di carico per le regole nuove (in Python, così non serve installare niente) | Claude | script pronto |
+| ☑ `D01` | Riscrivere il test di carico per le regole nuove (in Python, così non serve installare niente) | Claude | script pronto — **9/12: `tools/test_carico.py`**, provato contro un finto server locale. Scenari `lettura` (D02) e `picco` (D03); si ferma da solo se l'indirizzo è quello dell'evento. Il telefono **non** riprova da solo se legge `SERVER_OCCUPATO`: va sistemato insieme a F08 |
 | ☐ `D02` | 45 squadre che aggiornano lo stato ogni 6 s per 10 minuti + la regia ogni 4 s | Claude | risposte < 3 s, nessun errore |
 | ☐ `D03` | Picco: 45 invii nello stesso secondo | Claude | tutti registrati, al massimo qualche `SERVER_OCCUPATO` riprovato da solo |
 | ☐ `D04` | Scenario peggiore: 62 squadre | Claude | il sistema rallenta ma non perde dati |

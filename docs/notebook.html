@@ -1091,8 +1091,8 @@
       return String(raw || "")
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-zA-Z0-9\s\-_]/g, "")
-        .toUpperCase()
+        .toUpperCase()                       // PRIMA maiuscolo (\u00df -> SS, \u0131 -> I)...
+        .replace(/[^A-Z0-9\s\-_]/g, "")       // ...POI filtro: identico a Game.gs e normalizza.py
         .replace(/\s+/g, " ")
         .trim();
     }

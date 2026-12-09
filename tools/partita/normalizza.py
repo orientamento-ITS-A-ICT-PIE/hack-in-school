@@ -25,8 +25,11 @@ from __future__ import annotations
 import re
 import unicodedata
 
-_RE_NON_ALLOWED = re.compile(r"[^A-Z0-9\s\-_]")
-_RE_MULTI_SPACE = re.compile(r"\s+")
+# Gli "spazi" sono quelli di \s in JavaScript (non quelli di \s in Python, che
+# include anche \x1c-\x1f e \x85 ma non ﻿): così i tre lati danno lo stesso risultato.
+_SPAZI_JS = "\t\n\v\f\r    -     　﻿"
+_RE_NON_ALLOWED = re.compile("[^A-Z0-9" + _SPAZI_JS + r"\-_]")
+_RE_MULTI_SPACE = re.compile("[" + _SPAZI_JS + "]+")
 
 
 def normalizza(valore: str) -> str:

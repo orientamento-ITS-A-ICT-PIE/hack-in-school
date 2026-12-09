@@ -1,3 +1,5 @@
+// OBSOLETO (9/12/2026): NON USARE. Usa le regole vecchie e punta al server dell'EVENTO.
+// Il test di carico aggiornato è tools/test_carico.py (vedi PIANO-TEST.md, blocco D).
 // Esegui da terminale con: node tools/test-carico.js
 const API_URL = "https://script.google.com/macros/s/AKfycbw1bAjVXi-2t1QbIhwDXx1r7Wzk-auF1ojZQzsGA4o8NqoMjq3vMVRUQ8TaFYVz8gMqAQ/exec";
 

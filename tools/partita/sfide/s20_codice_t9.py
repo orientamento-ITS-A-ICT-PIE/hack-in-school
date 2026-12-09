@@ -19,7 +19,8 @@ LETTERA_A_TASTI = {l: k * (i + 1) for k, lettere in TASTI.items() for i, l in en
 PAROLE = [
     "PASSWORD", "ACCESSO", "SEGNALE", "TELEFONO", "MEMORIA", "CONTATTO", "NUMERO", "RUBRICA",
     "SQUILLO", "ANTENNA", "RICARICA", "SUONERIA", "TASTIERA", "BATTERIA", "CHIAMATA", "VIBRAZIONE",
-    "DISPLAY", "CODICE", "SIGNAL", "PROFILO", "AGENDA", "SVEGLIA", "NOTIFICA", "GALLERIA",
+    # Niente "CODICE": è già nel titolo della sfida (risposta indovinabile)
+    "DISPLAY", "SCHERMO", "SIGNAL", "PROFILO", "AGENDA", "SVEGLIA", "NOTIFICA", "GALLERIA",
     "CAMERA", "VOLUME", "BLOCCO",
 ]
 
