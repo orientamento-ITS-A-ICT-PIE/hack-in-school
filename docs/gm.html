@@ -1292,7 +1292,14 @@
             if (comando === "reset" || comando === "rivela") finaleCaricata = false;
             await aggiornaLive();
           } else {
-            alert("Comando regia non eseguito: " + (resp.error || "ERRORE_INTERNO"));
+            const spiegazioni = {
+              GIOCO_NON_ATTIVO: "non si può fare in questo stato della partita (es. STOP prima dell'avvio, PAUSA a partita finita, RIVELA prima della fine)",
+              FORMATO_NON_VALIDO: "valore non valido (il round va da 1 a 5)",
+              NON_AUTORIZZATO: "sessione scaduta: rientra col PIN",
+              SERVER_OCCUPATO: "server occupato, riprova tra qualche secondo",
+              ERRORE_INTERNO: "errore del server, riprova"
+            };
+            alert("Comando regia non eseguito: " + (spiegazioni[resp.error] || resp.error || "errore sconosciuto"));
           }
         } catch (err) {
           alert("Errore di connessione: comando non inviato. Riprova.");

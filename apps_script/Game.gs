@@ -12,6 +12,16 @@ const CACHE_TTL_LIVE   = 4;  // secondi
 const SESSION_TTL_SEC  = 4 * 3600; // 4 ore
 const LOCK_TIMEOUT_MS  = 12000;
 
+// Versione del backend: aprendo l'URL /exec nel browser si legge qui quale versione è pubblicata.
+const VERSIONE_BACKEND = "2026-12-09.2";
+
+// Limiti contro richieste "fatte a mano" (test C06)
+const MAX_CORPO_RICHIESTA = 4000;  // caratteri dell'intera richiesta
+const MAX_LUNGHEZZA_RISPOSTA = 64; // caratteri della risposta grezza
+const MAX_LUNGHEZZA_CAMPO = 64;    // token, device_id, pin, sessione
+const MAX_PIN_DISPOSITIVO_ERRATI = 10; // PIN dispositivo diversi sbagliati prima del blocco
+const BLOCCO_PIN_DISPOSITIVO_SEC = 600; // 10 minuti
+
 const PAROLE_VIETATE = [
   "CAZZO", "MERDA", "STRONZO", "PUTTANA", "TROIA", "VAFFANCULO",
   "COGLIONE", "FIGA", "MINCHIA", "PORCO", "DIO", "MADONNA", "NEGRO", "FROCIO"
@@ -26,7 +36,11 @@ function doPost(e) {
     if (!e || !e.postData || !e.postData.contents) {
       return jsonErr("ERRORE_INTERNO");
     }
+    if (e.postData.contents.length > MAX_CORPO_RICHIESTA) {
+      return jsonErr("FORMATO_NON_VALIDO");
+    }
     const req = JSON.parse(e.postData.contents);
+    if (!req || typeof req !== "object") return jsonErr("ERRORE_INTERNO");
     const action = String(req.action || "").trim();
 
     switch (action) {
@@ -47,7 +61,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonOk({ status: "HACK/IN/SCHOOL API ONLINE" });
+  return jsonOk({ status: "HACK/IN/SCHOOL API ONLINE", versione: VERSIONE_BACKEND });
 }
 
 /* ==========================================================================
@@ -229,6 +243,9 @@ function validaSquadra(ss, req) {
   const teamId = Number(req.team);
   const token = String(req.token || "").trim();
   if (!teamId || !token) return null;
+  if (token.length > MAX_LUNGHEZZA_CAMPO ||
+      String(req.device_id || "").length > MAX_LUNGHEZZA_CAMPO ||
+      String(req.pin_dispositivo || "").length > MAX_LUNGHEZZA_CAMPO) return null;
 
   const squadre = readSheetObjects(ss, "Squadre");
   const sq = squadre.find(s => Number(s.team_id) === teamId);
@@ -241,10 +258,13 @@ function validaSquadra(ss, req) {
   const reqPin = String(req.pin_dispositivo || "").trim();
 
   let autorizzato = true;
-  if (confermato && savedDevice) {
-    if (reqDevice !== savedDevice && reqPin !== savedPin) {
-      autorizzato = false;
-    }
+  let bloccato = false;
+  if (confermato && savedDevice && reqDevice !== savedDevice) {
+    // Telefono diverso dal primo: entra solo col PIN dispositivo giusto, e solo
+    // se la squadra non è bloccata per troppi PIN sbagliati (anti-tentativi a raffica).
+    const esitoPin = controllaPinDispositivo(teamId, reqPin, savedPin);
+    autorizzato = esitoPin.ok;
+    bloccato = esitoPin.bloccato;
   }
 
   return {
@@ -256,10 +276,33 @@ function validaSquadra(ss, req) {
     device_id: savedDevice,
     pin_dispositivo: savedPin,
     dispositivo_autorizzato: autorizzato,
+    dispositivo_bloccato: bloccato,
     tutti_nomi_occupati: squadre
       .filter(s => Number(s.team_id) !== teamId && String(s.nome_codice || "").trim() !== "")
       .map(s => String(s.nome_codice).trim())
   };
+}
+
+/**
+ * PIN dispositivo per un telefono diverso dal primo.
+ * Conta i PIN DIVERSI sbagliati (il telefono ripete lo stesso PIN a ogni aggiornamento:
+ * quello non deve contare più volte). Dopo MAX_PIN_DISPOSITIVO_ERRATI la squadra non
+ * accetta nuovi telefoni per BLOCCO_PIN_DISPOSITIVO_SEC; il primo telefono funziona sempre.
+ */
+function controllaPinDispositivo(teamId, reqPin, savedPin) {
+  const cache = CacheService.getScriptCache();
+  const chiave = "PIN_DISP_ERR_" + teamId;
+  let errati = [];
+  try { errati = JSON.parse(cache.get(chiave) || "[]"); } catch (e) { errati = []; }
+  const bloccato = errati.length >= MAX_PIN_DISPOSITIVO_ERRATI;
+  if (!reqPin) return { ok: false, bloccato: bloccato };
+  if (bloccato) return { ok: false, bloccato: true };
+  if (savedPin && reqPin === savedPin) return { ok: true, bloccato: false };
+  if (errati.indexOf(reqPin) < 0) {
+    errati.push(reqPin);
+    cache.put(chiave, JSON.stringify(errati), BLOCCO_PIN_DISPOSITIVO_SEC);
+  }
+  return { ok: false, bloccato: errati.length >= MAX_PIN_DISPOSITIVO_ERRATI };
 }
 
 /* ==========================================================================
@@ -282,6 +325,7 @@ function handleStato(req) {
       squadra: sq.nome_codice || ("Squadra #" + sq.team_id),
       nome_confermato: sq.nome_confermato,
       dispositivo_autorizzato: false,
+      dispositivo_bloccato: sq.dispositivo_bloccato,
       pin_dispositivo: null,
       stato_gioco: cfg.stato_gioco
     });
@@ -461,6 +505,7 @@ function handleInvia(req) {
     if (!sq.dispositivo_autorizzato) return jsonErr("NON_AUTORIZZATO");
 
     const posRaw = String(req.posizione || "").trim().toUpperCase();
+    if (String(req.risposta || "").length > MAX_LUNGHEZZA_RISPOSTA) return jsonErr("FORMATO_NON_VALIDO");
     const rispNorm = normalizzaRisposta(req.risposta);
     if (!rispNorm) return jsonErr("FORMATO_NON_VALIDO");
 
@@ -568,6 +613,7 @@ function handleAiuto(req) {
     if (!sq.dispositivo_autorizzato) return jsonErr("NON_AUTORIZZATO");
 
     const posizione = Number(req.posizione);
+    if (!Number.isInteger(posizione) || posizione < 1 || posizione > 10) return jsonErr("FORMATO_NON_VALIDO");
     const assegnazione = readStatic(ss, "Assegnazioni").find(
       a => Number(a.team_id) === sq.team_id && Number(a.posizione) === posizione
     );
@@ -625,7 +671,7 @@ function handleLogin(req) {
     return jsonErr("BLOCCATO");
   }
 
-  const pinInserito = String(req.pin || "").trim();
+  const pinInserito = String(req.pin || "").trim().slice(0, MAX_LUNGHEZZA_CAMPO);
   const pinCorretto = getAdminPin();
 
   if (!pinInserito || pinInserito !== pinCorretto) {
@@ -650,7 +696,7 @@ function handleLogin(req) {
 
 function verificaSessioneAdmin(req) {
   const ses = String(req.sessione || "").trim();
-  if (!ses) return false;
+  if (!ses || ses.length > MAX_LUNGHEZZA_CAMPO) return false;
   return CacheService.getScriptCache().get("ADMIN_SES_" + ses) === "1";
 }
 
@@ -744,25 +790,30 @@ function handleAdmin(req) {
 
   try {
     const ss = getSpreadsheet();
-    const cfg = getConfigMap(ss);
+    // Se il tempo è scaduto ma nessuno l'ha ancora notato, chiude prima la gara:
+    // così una "pausa" a tempo scaduto non regala altri 90 minuti.
+    const cfg = checkAutoScadenza(ss, getConfigMap(ss), true);
     const comando = String(req.comando || "").trim().toLowerCase();
     const parametro = req.parametro;
 
     switch (comando) {
       case "start": {
         if (cfg.stato_gioco !== "attesa") return jsonErr("GIOCO_NON_ATTIVO"); // evita ripartenze accidentali a metà gara
-        const durata = cfg.durata_ms || 5400000; // 90 minuti
-        const fine = Date.now() + durata;
-        setConfigValue(ss, "stato_gioco", "in_corso");
-        setConfigValue(ss, "fine_gioco", fine);
-        setConfigValue(ss, "tempo_residuo_ms", 0);
+        // Prima si controlla il round, POI si scrive: un round sbagliato non lascia la gara avviata a metà
+        let roundIniziale = null;
         if (parametro !== undefined && parametro !== null && parametro !== "") {
           const r0 = Number(parametro);
           if (!Number.isInteger(r0) || r0 < 1 || r0 > 5) return jsonErr("FORMATO_NON_VALIDO");
-          setConfigValue(ss, "round_aperto", r0);
+          roundIniziale = r0;
         } else if (cfg.round_aperto === 0) {
-          setConfigValue(ss, "round_aperto", 5);
+          roundIniziale = 5;
         }
+        const durata = cfg.durata_ms || 5400000; // 90 minuti
+        const fine = Date.now() + durata;
+        if (roundIniziale !== null) setConfigValue(ss, "round_aperto", roundIniziale);
+        setConfigValue(ss, "fine_gioco", fine);
+        setConfigValue(ss, "tempo_residuo_ms", 0);
+        setConfigValue(ss, "stato_gioco", "in_corso");
         logEvento(ss, 0, "ADMIN_START", "Avvio gara 90 min, fine=" + fine);
         break;
       }
@@ -778,7 +829,13 @@ function handleAdmin(req) {
 
       case "resume": {
         if (cfg.stato_gioco !== "pausa") return jsonErr("GIOCO_NON_ATTIVO");
-        const residuo = cfg.tempo_residuo_ms > 0 ? cfg.tempo_residuo_ms : cfg.durata_ms;
+        const residuo = cfg.tempo_residuo_ms;
+        if (!(residuo > 0)) {
+          // Pausa senza tempo residuo: la gara è finita, non riparte da 90 minuti
+          setConfigValue(ss, "stato_gioco", "finita");
+          logEvento(ss, 0, "ADMIN_RESUME", "Nessun tempo residuo: partita chiusa");
+          break;
+        }
         const nuovaFine = Date.now() + residuo;
         setConfigValue(ss, "stato_gioco", "in_corso");
         setConfigValue(ss, "fine_gioco", nuovaFine);
@@ -788,6 +845,7 @@ function handleAdmin(req) {
       }
 
       case "stop": {
+        if (cfg.stato_gioco !== "in_corso" && cfg.stato_gioco !== "pausa") return jsonErr("GIOCO_NON_ATTIVO");
         setConfigValue(ss, "stato_gioco", "finita");
         setConfigValue(ss, "tempo_residuo_ms", 0);
         logEvento(ss, 0, "ADMIN_STOP", "Chiusura manuale partita");
@@ -869,6 +927,10 @@ function handleAdmin(req) {
         setConfigValue(ss, "tempo_residuo_ms", 0);
         setConfigValue(ss, "rivela_classifica", false);
         CacheService.getScriptCache().remove("EVENTO_OMBRA_ATTIVO");
+        if (shSq && shSq.getLastRow() > 1) {
+          const ids = shSq.getRange(2, 1, shSq.getLastRow() - 1, 1).getValues().map(r => "PIN_DISP_ERR_" + Number(r[0]));
+          CacheService.getScriptCache().removeAll(ids);
+        }
         invalidaCacheStatica();
         logEvento(ss, 0, "ADMIN_RESET", "Reset completo partita");
         break;

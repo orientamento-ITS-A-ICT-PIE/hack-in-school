@@ -733,6 +733,8 @@
       gap: 10px;
       margin-top: 16px;
     }
+    /* Seconda conferma: i pulsanti si scambiano di posto (regola 5) */
+    .confirm-actions.scambiati > :first-child { order: 2; }
 
     /* --- TOAST NOTIFICA --- */
     .toast-box {
@@ -1073,6 +1075,31 @@
       "COGLIONE", "FIGA", "MINCHIA", "PORCO", "DIO", "MADONNA", "NEGRO", "FROCIO"
     ];
 
+    // Frasi chiare al posto dei codici tecnici del server (test F08)
+    const MESSAGGI_ERRORE = {
+      GIOCO_NON_ATTIVO: "La partita non è in corso: aspetta il via della regia (o è in pausa / finita).",
+      FASE_NON_APERTA: "Questa fase non è ancora aperta: la regia la sbloccherà a breve.",
+      GIA_INVIATA: "Questa sfida è già stata inviata: la risposta non si può cambiare.",
+      FORMATO_NON_VALIDO: "La risposta non ha la forma richiesta: controlla il suggerimento sotto il campo.",
+      NESSUN_AIUTO_RIMASTO: "Hai già usato tutti e 3 gli aiuti di questa sfida.",
+      BONUS_ESAURITI: "Avete già usato i 3 invii bonus.",
+      NON_AUTORIZZATO: "Questo telefono non è autorizzato: inserisci il PIN dispositivo del telefono della squadra.",
+      TOKEN_NON_VALIDO: "Link della squadra non valido: riapri il QR del talloncino.",
+      NOME_NON_VALIDO: "Nome non valido: 3-20 caratteri, solo lettere, numeri, spazi, - e _.",
+      NOME_GIA_PRESO: "Questo nome l'ha già scelto un'altra squadra: provane un altro.",
+      SERVER_OCCUPATO: "Il server è molto occupato: riprova tra qualche secondo.",
+      ERRORE_INTERNO: "Errore del server: riprova. Se continua, chiama un organizzatore."
+    };
+
+    function messaggioErrore(codice) {
+      return MESSAGGI_ERRORE[codice] || ("Errore: riprova. Se continua, chiama un organizzatore. (" + (codice || "sconosciuto") + ")");
+    }
+
+    // Stesso controllo del server (Game.gs): parolacce solo a PAROLA INTERA ("Radio Studio" va bene)
+    function contieneParolaVietata(nomeNormalizzato) {
+      return nomeNormalizzato.split(/[\s\-_]+/).some(p => PAROLE_VIETATE.includes(p));
+    }
+
     function getTeamColor(teamId) {
       const id = Math.max(1, Number(teamId) || 1);
       return TEAM_COLORS[(id - 1) % TEAM_COLORS.length];
@@ -1221,14 +1248,24 @@
       timerInterval = setInterval(aggiornaTimerHud, 500);
     }
 
-    async function apiCall(payload) {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      return res.json();
+    async function apiCall(payload, tentativi = 3) {
+      for (let i = 0; ; i++) {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        // SERVER_OCCUPATO = il server non ha scritto niente: si può riprovare senza rischi
+        if (!json.ok && json.error === "SERVER_OCCUPATO" && i < tentativi) {
+          await new Promise(r => setTimeout(r, 1000 + Math.random() * 1500));
+          continue;
+        }
+        return json;
+      }
     }
+
+    let erroriSyncDiFila = 0;
 
     async function sincronizzaConServer() {
       if (IS_DEMO_MODE) return;
@@ -1261,11 +1298,32 @@
           appState.bonus_rimasti = d.bonus_rimasti ?? 3;
           appState.dossier = d.dossier || [];
           appState.evento_ombra = d.evento_ombra || null;
+          appState.dispositivo_bloccato = Boolean(d.dispositivo_bloccato);
+          if (erroriSyncDiFila >= 2) mostraToast("Connessione tornata.");
+          erroriSyncDiFila = 0;
           renderTutto();
+          return true;
         }
+        if (resp && resp.error === "TOKEN_NON_VALIDO") mostraToast(messaggioErrore("TOKEN_NON_VALIDO"));
       } catch (err) {
         console.warn("Errore sincronizzazione server:", err);
+        erroriSyncDiFila++;
+        if (erroriSyncDiFila === 2) mostraToast("Connessione assente: riprovo da solo. Non serve ricaricare la pagina.");
       }
+      return false;
+    }
+
+    // Dopo un errore di rete durante un invio non si sa se il server l'ha ricevuto:
+    // si rilegge lo stato e si dice alla squadra com'è andata (test F05).
+    async function verificaDopoErroreRete(posizione) {
+      const ok = await sincronizzaConServer();
+      if (!ok) {
+        mostraToast("Rete assente: non sappiamo se l'invio è arrivato. NON reinviare: controlla tra poco se lo step risulta inviato.");
+        return;
+      }
+      const sf = appState.sfide.find(s => s.posizione === posizione);
+      if (sf && sf.inviata) mostraToast("La connessione ha avuto un problema, ma la risposta è arrivata ed è registrata.");
+      else mostraToast("La risposta NON è arrivata (rete assente). Puoi inviarla di nuovo.");
     }
 
     /* ======================================================================
@@ -1385,7 +1443,7 @@
       const okLen = raw.length >= 3 && raw.length <= 20;
       const okChars = raw.length > 0 && /^[a-zA-Z0-9À-ÿ _\-]+$/.test(raw);
       const okUnique = raw.length > 0 && !appState.nomi_occupati.some(n => normalizzaRisposta(n) === norm);
-      const okClean = raw.length > 0 && !PAROLE_VIETATE.some(p => norm.includes(p));
+      const okClean = raw.length > 0 && !contieneParolaVietata(norm);
 
       aggiornaRigaCheck("chkLen", okLen, "Lunghezza tra 3 e 20 caratteri");
       aggiornaRigaCheck("chkChars", okChars, "Solo lettere, numeri, spazi, trattini (- _)");
@@ -1446,7 +1504,7 @@
           mostraToast("Nome squadra confermato!");
           renderTutto();
         } else {
-          mostraToast("Errore: " + (resp.error || "NOME_NON_VALIDO"));
+          mostraToast(messaggioErrore(resp.error || "NOME_NON_VALIDO"));
           btn.disabled = false;
         }
       } catch (err) {
@@ -1493,7 +1551,9 @@
       SAVED_DEVICE_PIN = pinInserito;
       localStorage.setItem(STORAGE_PIN_KEY, pinInserito);
       await sincronizzaConServer();
-      if (!appState.dispositivo_autorizzato) {
+      if (!appState.dispositivo_autorizzato && appState.dispositivo_bloccato) {
+        mostraToast("Troppi PIN sbagliati: nuovi telefoni bloccati per 10 minuti. Usate il telefono della squadra.");
+      } else if (!appState.dispositivo_autorizzato) {
         mostraToast("PIN non valido per questa squadra.");
       } else {
         mostraToast("Terminale sbloccato!");
@@ -1742,9 +1802,17 @@
         kicker: `// CONFERMA INVIO — STEP ${String(posizione).padStart(2, "0")} (${sf.codice_variante})`,
         lead: "Stai per trasmettere questa risposta normalizzata:",
         preview: norm,
-        warning: "ATTENZIONE: L'invio è UNICO e IRREVERSIBILE. Non potrai modificarlo né riceverai conferma immediata sulla correttezza.",
-        yesLabel: "CONFERMA E INVIA",
-        onConfirm: () => eseguiInvioRisposta(posizione, norm)
+        warning: "Sicuri di questa risposta? Una volta inviata non si torna indietro. Non saprete se è giusta fino alla classifica finale.",
+        yesLabel: "SÌ, CONTINUA",
+        onConfirm: () => apriModaleConferma({
+          kicker: `// SECONDA CONFERMA — STEP ${String(posizione).padStart(2, "0")}`,
+          lead: "Bro. Ne sei CERTO? OMBRA non concede seconde possibilità.",
+          preview: norm,
+          warning: "Dopo questo tocco la risposta è definitiva.",
+          yesLabel: "INVIA DEFINITIVAMENTE",
+          scambiaPulsanti: true,
+          onConfirm: () => eseguiInvioRisposta(posizione, norm)
+        })
       });
     }
 
@@ -1780,13 +1848,14 @@
           risposta: rispostaNorm
         });
         if (resp.ok) {
-          mostraToast("Risposta acquisita! Nuovo capitolo Dossier decifrato.");
+          mostraToast("Risposta inviata con successo. Nuovo capitolo del Dossier decifrato.");
           await sincronizzaConServer();
         } else {
-          mostraToast("Invio rifiutato: " + (resp.error || "ERRORE"));
+          mostraToast(messaggioErrore(resp.error));
+          if (resp.error === "GIA_INVIATA") await sincronizzaConServer();
         }
       } catch (err) {
-        mostraToast("Errore di rete durante l'invio.");
+        await verificaDopoErroreRete(posizione);
       }
     }
 
@@ -1802,8 +1871,16 @@
         lead: "Stai per consumare 1 dei tuoi tentativi bonus con la flag:",
         preview: norm,
         warning: "ATTENZIONE: Il tentativo verrà scalato definitivamente dal tuo contatore bonus.",
-        yesLabel: "TRASMETTI FLAG",
-        onConfirm: () => eseguiInvioBonus(norm)
+        yesLabel: "SÌ, CONTINUA",
+        onConfirm: () => apriModaleConferma({
+          kicker: "// SECONDA CONFERMA — FLAG BONUS",
+          lead: "Bro. Ne sei CERTO? OMBRA non concede seconde possibilità.",
+          preview: norm,
+          warning: "Dopo questo tocco il tentativo bonus è consumato.",
+          yesLabel: "TRASMETTI FLAG",
+          scambiaPulsanti: true,
+          onConfirm: () => eseguiInvioBonus(norm)
+        })
       });
     }
 
@@ -1834,10 +1911,14 @@
           mostraToast("Flag bonus registrata!");
           await sincronizzaConServer();
         } else {
-          mostraToast("Errore invio bonus: " + (resp.error || "ERRORE"));
+          mostraToast(messaggioErrore(resp.error));
         }
       } catch (err) {
-        mostraToast("Errore di rete.");
+        const prima = appState.bonus_inviati;
+        const ok = await sincronizzaConServer();
+        if (!ok) mostraToast("Rete assente: non sappiamo se la flag è arrivata. Controlla il contatore bonus tra poco.");
+        else if (appState.bonus_inviati > prima) mostraToast("La connessione ha avuto un problema, ma la flag è arrivata.");
+        else mostraToast("La flag NON è arrivata (rete assente). Puoi inviarla di nuovo.");
       }
     }
 
@@ -1883,14 +1964,16 @@
           mostraToast("Aiuto sbloccato!");
           await sincronizzaConServer();
         } else {
-          mostraToast("Impossibile sbloccare aiuto: " + (resp.error || "ERRORE"));
+          mostraToast(messaggioErrore(resp.error));
         }
       } catch (err) {
-        mostraToast("Errore di rete.");
+        await sincronizzaConServer();
+        mostraToast("Problema di rete: controlla se l'aiuto è comparso prima di richiederlo di nuovo.");
       }
     }
 
-    function apriModaleConferma({ kicker, lead, preview, warning, yesLabel, onConfirm }) {
+    function apriModaleConferma({ kicker, lead, preview, warning, yesLabel, onConfirm, scambiaPulsanti = false }) {
+      document.querySelector("#confirmModal .confirm-actions").classList.toggle("scambiati", scambiaPulsanti);
       document.getElementById("confirmModalKicker").textContent = kicker;
       document.getElementById("confirmModalLead").textContent = lead;
       document.getElementById("confirmAnswerPreview").textContent = preview;

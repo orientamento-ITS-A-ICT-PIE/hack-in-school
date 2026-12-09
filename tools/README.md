@@ -65,3 +65,20 @@ Importazione nel Foglio: File → Importa → Carica → "Sostituisci il foglio 
 4. Esegui i test: `python -m pytest tools/test`.
 
 Il registro trova da solo i moduli `sNN_*.py`; gli slot mancanti restano segnaposto.
+
+## 5. Provare il backend senza Foglio (emulatore)
+
+`emulatore_gas/emulatore.js` esegue il **vero** `apps_script/Game.gs` sul PC, con un finto Google Fogli in memoria caricato dai CSV di una partita. Non tocca né il Foglio dell'evento né quello di prova. Serve **Node.js** (solo per questa prova; il resto degli strumenti usa solo Python).
+
+```bash
+cd tools
+python genera_partita.py --squadre 6 --seed prova-emulatore-6-squadre-0001 --out out/
+node emulatore_gas/emulatore.js --dati out/prova-emulatore-6-squadre-0001 --pin 999999
+# in un secondo terminale, sempre da tools/:
+python test_backend.py   --dati out/prova-emulatore-6-squadre-0001 --pin 999999 --api http://127.0.0.1:8787/ --emulatore
+python simula_partita.py --dati out/prova-emulatore-6-squadre-0001 --pin 999999 --api http://127.0.0.1:8787/ --pausa 0
+```
+
+- `test_backend.py` prova i casi del blocco **B** e il test **C06** del `PIANO-TEST.md` (110 controlli). Con l'emulatore sposta avanti l'orologio, quindi prova anche il blocco di 10' del PIN, la sessione di 4 ore e la fine automatica della gara.
+- Lo stesso `test_backend.py` funziona anche con la **Web App di prova** (`--api <URL /exec di prova>`, senza `--emulatore`): i test con attese lunghe si saltano, oppure si fanno con `--lunghi`. Si ferma da solo se l'URL è quello dell'evento.
+- **Limiti dell'emulatore:** le richieste arrivano una alla volta (la vera contemporaneità, B15 e B22, si prova solo sul server), i tempi non sono quelli di Google (B20 e il blocco D si fanno sul server) e il Foglio vero può convertire i valori in modo diverso. Non sostituisce la prova sul Foglio di prova.
