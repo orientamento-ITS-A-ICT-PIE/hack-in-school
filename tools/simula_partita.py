@@ -229,7 +229,15 @@ def esegui(args: argparse.Namespace) -> int:
         assegn_api = [(s["posizione"], s["sfida_id"], s["codice_variante"]) for s in r["data"]["sfide"]]
         assegn_csv = [(int(a["posizione"]), a["sfida_id"], a["codice_variante"]) for a in assegn[1]]
         controlla(assegn_api == assegn_csv, "Assegnazioni del Foglio = CSV generati", (assegn_api, assegn_csv))
-        testo = json.dumps(r["data"], ensure_ascii=False)
+        # Solo i VALORI, non i nomi dei campi: una risposta come "CODICE" non deve
+        # risultare "trovata" solo perché esiste il campo `codice_variante`.
+        def valori(x):
+            if isinstance(x, dict):
+                return " ".join(valori(v) for v in x.values())
+            if isinstance(x, list):
+                return " ".join(valori(v) for v in x)
+            return str(x)
+        testo = valori(r["data"])
         controlla(not any(risposta_giusta(1, p) in testo.upper() for p in range(1, 11)
                           if len(risposta_giusta(1, p)) >= 4 and not risposta_giusta(1, p).isdigit()),
                   "stato non contiene nessuna risposta", "risposta trovata nella risposta di stato")

@@ -437,16 +437,28 @@ def esegui(args: argparse.Namespace) -> int:
     controlla("B09", err(r) == "GIOCO_NON_ATTIVO", "Aiuto in pausa -> GIOCO_NON_ATTIVO", r)
     r = admin("rivela")
     controlla("B06", err(r) == "GIOCO_NON_ATTIVO", "RIVELA in pausa rifiutato", r)
+    # Pausa "lunga" (120 s con l'emulatore o con --lunghi, 30 s sul server vero)
+    pausa_ms = 120_000 if (emu or args.lunghi) else 30_000
     if emu:
-        avanza(120_000)
-    elif args.lunghi:
-        time.sleep(120)
+        avanza(pausa_ms)
+    else:
+        time.sleep(pausa_ms / 1000)
     r = admin("resume")
     controlla("B08", r.get("ok"), "RIPRENDI", r)
+    # Si misura tutto con l'orologio del SERVER: si rimette subito in pausa e si legge il residuo.
+    # La differenza deve essere solo il tempo tra RIPRENDI e la nuova PAUSA (pochi secondi),
+    # non il tempo passato in pausa.
+    t0 = time.perf_counter()
+    admin("pause")
+    giro_ms = (time.perf_counter() - t0) * 1000
+    residuo_dopo = api(action="live", sessione=ses)["data"]["tempo_residuo_ms"]
+    consumato = residuo_prima - residuo_dopo
+    tolleranza = 2000 if emu else max(8000, 3 * giro_ms)
+    controlla("B08", 0 <= consumato < tolleranza and consumato < pausa_ms / 2,
+              f"Il tempo in pausa non si consuma (pausa {pausa_ms/1000:.0f} s, consumati {consumato/1000:.1f} s tra RIPRENDI e nuova PAUSA)")
+    r = admin("resume")
+    controlla("B08", r.get("ok"), "RIPRENDI di nuovo", r)
     live = api(action="live", sessione=ses)["data"]
-    residuo_dopo = live["fine_gioco"] - adesso_ms()
-    controlla("B08", abs(residuo_dopo - residuo_prima) < 3000,
-              f"Il tempo residuo non cambia con la pausa ({residuo_prima/1000:.0f} s -> {residuo_dopo/1000:.0f} s)")
 
     # ------------------------------------------------------------ 6. monitor e classifica nascosta
     print("\n== 6. Monitor e classifica nascosta (B05, B06, B30)")
