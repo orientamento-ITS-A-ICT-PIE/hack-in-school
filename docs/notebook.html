@@ -3,353 +3,1083 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HACK/IN/SCHOOL - NoteBook</title>
+  <title>HACK/IN/SCHOOL — NoteBook Agente</title>
+  <!-- [SISTEMA INTERNO] Ottimo occhio. Flag segreta trovata: ispettore 01 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       ITS ACADEMY ICT PIEMONTE — HACK/IN/SCHOOL NOTEBOOK DESIGN SYSTEM
+       Mobile-first terminal per le squadre partecipanti
+       ========================================================================== */
+    :root {
+      --its-mint:    #49E2B2; /* Verde Menta Cyber */
+      --its-blue:    #1E7DD3; /* Blu Elettrico */
+      --its-magenta: #E82888; /* Magenta Glitch */
+      --its-black:   #000000; /* Nero profondo */
+      --its-warn:    #FFD166; /* Ambra */
+
+      --bg-panel:        rgba(7, 11, 18, 0.95);
+      --bg-panel-solid:  #070b12;
+      --bg-input:        #03060a;
+      --border-subtle:   rgba(127, 146, 176, 0.25);
+      --border-blue:     rgba(30, 125, 211, 0.45);
+      --border-mint:     rgba(73, 226, 178, 0.45);
+      --border-magenta:  rgba(232, 40, 136, 0.55);
+
+      --text-main:   #f4f7fb;
+      --text-muted:  #8296b5;
+      --text-dim:    #4f6280;
+
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background-color: var(--its-black);
+      background-image:
+        radial-gradient(circle at 15% 8%, rgba(30, 125, 211, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 92%, rgba(232, 40, 136, 0.14), transparent 45%),
+        linear-gradient(rgba(73, 226, 178, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(73, 226, 178, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+      padding-bottom: 40px;
+    }
+
+    /* Scanline DedSec sottile */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* --- BARRA SIMULAZIONE DEMO (Visibile in anteprima / senza parametri URL) --- */
+    .demo-toolbar {
+      background: #0d1424;
+      border-bottom: 1px dashed var(--its-warn);
+      padding: 8px 12px;
+      font-size: 0.74rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      z-index: 200;
+    }
+
+    .demo-toolbar-label {
+      color: var(--its-warn);
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+
+    .demo-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .demo-chip {
+      background: rgba(255, 209, 102, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 3px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .demo-chip.active {
+      background: var(--its-warn);
+      color: #000000;
+    }
+
+    /* --- TITOLI & BADGE --- */
+    .glitch-title {
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #ffffff;
+      text-transform: uppercase;
+      text-shadow: 2px 0 var(--its-magenta), -2px 0 var(--its-mint);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 1px solid currentColor;
+      border-radius: var(--radius-sm);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: itsPulseDot 1.6s infinite;
+    }
+
+    .status-attesa   { color: var(--its-blue);    background: rgba(30, 125, 211, 0.14); }
+    .status-in_corso { color: var(--its-mint);    background: rgba(73, 226, 178, 0.14); }
+    .status-pausa    { color: var(--its-warn);    background: rgba(255, 209, 102, 0.14); }
+    .status-finita   { color: var(--its-magenta); background: rgba(232, 40, 136, 0.16); }
+
+    /* --- COMPONENTI BASE --- */
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .cyber-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-blue);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      position: relative;
+    }
+
+    .cyber-panel.accent-mint    { border-left: 4px solid var(--its-mint); }
+    .cyber-panel.accent-blue    { border-left: 4px solid var(--its-blue); }
+    .cyber-panel.accent-magenta { border-left: 4px solid var(--its-magenta); }
+    .cyber-panel.accent-warn    { border-left: 4px solid var(--its-warn); }
+
+    .cyber-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-blue);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1rem; /* >= 16px evita zoom automatico su iOS */
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cyber-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .cyber-input:focus {
+      border-color: var(--its-mint);
+      box-shadow: 0 0 0 2px rgba(73, 226, 178, 0.2);
+    }
+
+    .cyber-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.84rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 12px 16px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s ease;
+      user-select: none;
+      min-height: 44px;
+    }
+
+    .cyber-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .cyber-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .cyber-btn-primary {
+      background: var(--its-mint);
+      color: #000000;
+      border-color: var(--its-mint);
+    }
+
+    .cyber-btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0 14px rgba(73, 226, 178, 0.35);
+    }
+
+    .cyber-btn-secondary {
+      background: rgba(30, 125, 211, 0.16);
+      color: #ffffff;
+      border-color: var(--its-blue);
+    }
+
+    .cyber-btn-warn {
+      background: rgba(255, 209, 102, 0.12);
+      color: var(--its-warn);
+      border-color: var(--its-warn);
+    }
+
+    .cyber-btn-magenta {
+      background: rgba(232, 40, 136, 0.2);
+      color: #ffffff;
+      border-color: var(--its-magenta);
+    }
+
+    /* --- BANNER ALLERTA OMBRA --- */
+    .ombra-banner {
+      background: rgba(232, 40, 136, 0.18);
+      border-bottom: 2px solid var(--its-magenta);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      animation: itsOmbraPulse 1.2s infinite alternate;
+    }
+
+    .ombra-banner-tag {
+      background: var(--its-magenta);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .ombra-banner-text {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #ffffff;
+      flex: 1;
+    }
+
+    /* --- HEADER HUD MOBILE --- */
+    .nb-header {
+      background: rgba(4, 7, 13, 0.96);
+      border-bottom: 2px solid var(--border-blue);
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nb-header-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nb-team-ident {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .nb-avatar-box {
+      width: 40px;
+      height: 38px;
+      flex-shrink: 0;
+    }
+
+    .nb-avatar-box .pixel-avatar {
+      width: 100%;
+      height: 100%;
+    }
+
+    .nb-team-meta {
+      min-width: 0;
+    }
+
+    .nb-team-name {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nb-sub-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .device-pin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(30, 125, 211, 0.16);
+      border: 1px solid var(--its-blue);
+      border-radius: 3px;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+    }
+
+    .device-pin-pill strong {
+      color: var(--its-mint);
+      letter-spacing: 1.5px;
+    }
+
+    .nb-hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .nb-timer {
+      background: var(--bg-input);
+      border: 1px solid var(--its-magenta);
+      border-radius: var(--radius-sm);
+      padding: 3px 9px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+    }
+
+    /* --- SCHERMATA 1: ONBOARDING & PIN GATE --- */
+    .onboarding-card {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .onboarding-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .onboarding-avatar {
+      width: 62px;
+      height: 58px;
+      flex-shrink: 0;
+    }
+
+    .onboarding-avatar .pixel-avatar {
+      width: 100%;
+      height: 100%;
+    }
+
+    .validation-checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.78rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .validation-checklist li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .validation-checklist li.ok {
+      color: var(--its-mint);
+    }
+
+    .validation-checklist li.err {
+      color: var(--its-magenta);
+    }
+
+    .onboarding-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 480px) {
+      .onboarding-actions {
+        grid-template-columns: 1fr 1.2fr;
+      }
+    }
+
+    .pin-share-box {
+      background: rgba(73, 226, 178, 0.09);
+      border: 1px solid var(--its-mint);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .pin-big-code {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      color: var(--its-mint);
+      margin: 6px 0;
+    }
+
+    /* --- SCHERMATA 2: TAB NAVIGAZIONE --- */
+    .nb-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .nb-tab-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.76rem;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nb-tab-btn.active {
+      background: rgba(30, 125, 211, 0.22);
+      border-color: var(--its-mint);
+      color: #ffffff;
+      box-shadow: inset 0 -2px 0 var(--its-mint);
+    }
+
+    /* --- LISTA 10 MISSIONI --- */
+    .missions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mission-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-blue);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mission-card.is-submitted {
+      border-color: var(--border-mint);
+      background: rgba(7, 15, 16, 0.95);
+    }
+
+    .mission-card.is-locked {
+      opacity: 0.65;
+      border-color: var(--border-subtle);
+    }
+
+    .mission-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mission-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge-step {
+      background: var(--its-blue);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+
+    .badge-phase {
+      background: rgba(130, 150, 181, 0.16);
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+
+    .badge-variant {
+      color: var(--its-mint);
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .badge-transmitted {
+      background: rgba(73, 226, 178, 0.16);
+      border: 1px solid var(--its-mint);
+      color: var(--its-mint);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+
+    .mission-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .mission-format-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .mission-format-hint code {
+      color: var(--its-warn);
+    }
+
+    /* Form invio risposta */
+    .mission-submit-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 480px) {
+      .mission-submit-row {
+        flex-direction: row;
+      }
+    }
+
+    .submitted-receipt {
+      background: var(--bg-input);
+      border: 1px dashed var(--border-mint);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .submitted-receipt strong {
+      color: var(--its-mint);
+      letter-spacing: 1px;
+    }
+
+    /* Sezione Aiuti Progressivi */
+    .hints-box {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hint-unlocked-item {
+      background: rgba(255, 209, 102, 0.08);
+      border-left: 3px solid var(--its-warn);
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      color: #ffffff;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .hint-unlocked-header {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--its-warn);
+      margin-bottom: 2px;
+    }
+
+    /* --- DOSSIER OMBRA --- */
+    .dossier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dossier-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .dossier-card.unlocked {
+      border-left: 4px solid var(--its-magenta);
+      border-color: var(--border-magenta);
+    }
+
+    .dossier-cap-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--its-magenta);
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .dossier-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .dossier-body {
+      font-size: 0.84rem;
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    .dossier-redacted {
+      background: #141c2b;
+      color: transparent;
+      text-shadow: 0 0 7px rgba(130, 150, 181, 0.4);
+      border-radius: 3px;
+      padding: 2px 6px;
+      user-select: none;
+      display: inline-block;
+    }
+
+    /* --- MODALE DOPPIA CONFERMA --- */
+    .confirm-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2500;
+    }
+
+    .confirm-modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-panel-solid);
+      border: 2px solid var(--its-magenta);
+      border-radius: var(--radius-md);
+      box-shadow: 0 0 32px rgba(232, 40, 136, 0.35);
+      padding: 20px;
+    }
+
+    .confirm-answer-preview {
+      background: var(--bg-input);
+      border: 1px dashed var(--its-mint);
+      border-radius: var(--radius-sm);
+      color: var(--its-mint);
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      word-break: break-all;
+    }
+
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* --- TOAST NOTIFICA --- */
+    .toast-box {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #070b12;
+      border: 1px solid var(--its-mint);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      z-index: 3000;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @keyframes itsPulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    @keyframes itsBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.15); }
+    }
+
+    @keyframes itsOmbraPulse {
+      0%   { background: rgba(232, 40, 136, 0.16); }
+      100% { background: rgba(232, 40, 136, 0.3); }
+    }
+
+    .avatar-blink .avatar-eyes {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: itsBlink 4.2s infinite;
+    }
+  </style>
 </head>
 <body>
-  <!-- [SISTEMA INTERNO] Ottimo occhio. Flag segreta trovata: ispettore 01 -->
 
-  <header>
-    <h1>HACK/IN/SCHOOL</h1>
-    <div id="team-header">Caricamento...</div>
-    <div>Tempo rimanente: <strong id="timer-display">--:--:--</strong></div>
-    <div id="net-banner" style="display:none; font-weight:bold;">
-      ⚠️ Connessione assente, riprova.
+  <!-- =====================================================================
+       BARRA SIMULAZIONE DEMO (Attiva automaticamente se non ci sono ?team=&token=)
+       ===================================================================== -->
+  <div id="demoToolbar" class="demo-toolbar">
+    <span class="demo-toolbar-label">⚡ ANTEPRIMA DEMO INTERATTIVA:</span>
+    <div class="demo-controls-row">
+      <button class="demo-chip active" data-state="attesa" onclick="demoSetStato('attesa')">1. Attesa (Nome)</button>
+      <button class="demo-chip" data-state="in_corso" onclick="demoSetStato('in_corso')">2. Gara in Corso</button>
+      <button class="demo-chip" data-state="pausa" onclick="demoSetStato('pausa')">3. Pausa</button>
+      <button class="demo-chip" data-state="finita" onclick="demoSetStato('finita')">4. Finita</button>
+      <button class="demo-chip" id="demoDeviceBtn" onclick="demoToggleDispositivo()">📱 Simula 2° Telefono</button>
+      <button class="demo-chip" onclick="demoTriggerOmbra()">👁 Alert OMBRA</button>
+    </div>
+  </div>
+
+  <!-- BANNER INTERFERENZA OMBRA -->
+  <div id="ombraBanner" class="ombra-banner hidden">
+    <span class="ombra-banner-tag">OMBRA // LIVE</span>
+    <span id="ombraBannerText" class="ombra-banner-text"></span>
+  </div>
+
+  <!-- HEADER HUD STICKY -->
+  <header class="nb-header">
+    <div class="nb-header-inner">
+      <div class="nb-team-ident">
+        <div id="hudAvatar" class="nb-avatar-box avatar-blink"></div>
+        <div class="nb-team-meta">
+          <div id="hudTeamName" class="nb-team-name">TEAM #07 — IN REGISTRAZIONE</div>
+          <div class="nb-sub-pills">
+            <span id="hudTeamId" style="font-size:0.7rem; color:var(--text-muted);">ID #07</span>
+            <span id="hudDevicePinPill" class="device-pin-pill hidden">
+              PIN TEAM: <strong id="hudDevicePinVal">----</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="nb-hud-right">
+        <span id="hudStatusBadge" class="status-badge status-attesa">
+          <span class="status-dot"></span>
+          <span id="hudStatusText">ATTESA</span>
+        </span>
+        <div id="hudTimer" class="nb-timer">90:00</div>
+      </div>
     </div>
   </header>
 
-  <hr>
+  <main class="container">
 
-  <!-- Vista 1: Attesa -->
-  <section id="view-attesa" style="display:none;">
-    <h2>Terminale in Stand-by</h2>
-    <p>In attesa che il Game Master avvii l'operazione...</p>
-  </section>
+    <!-- ===================================================================
+         BLOCCO ANTI-SABOTAGGIO: SECONDO DISPOSITIVO NON AUTORIZZATO
+         =================================================================== -->
+    <section id="pinGateSection" class="cyber-panel accent-magenta onboarding-card hidden">
+      <div style="color:var(--its-magenta); font-size:0.76rem; font-weight:800; letter-spacing:1.2px;">
+        // PROTEZIONE ANTI-SABOTAGGIO ATTIVA
+      </div>
+      <h2 style="font-size:1.15rem;">DISPOSITIVO NON RICONOSCIUTO</h2>
+      <p style="font-size:0.84rem; color:var(--text-muted);">
+        Questa squadra è già stata registrata su un altro smartphone. Per collegare anche il tuo dispositivo, inserisci il <strong>PIN a 4 cifre</strong> generato sul telefono del caposquadra.
+      </p>
+      <form id="unlockDeviceForm" style="display:flex; flex-direction:column; gap:10px;">
+        <input
+          id="unlockPinInput"
+          class="cyber-input"
+          type="text"
+          inputmode="numeric"
+          maxlength="4"
+          pattern="[0-9]{4}"
+          placeholder="PIN A 4 CIFRE (es. 4829)"
+          style="text-align:center; font-size:1.35rem; letter-spacing:6px;"
+          required
+        >
+        <button type="submit" class="cyber-btn cyber-btn-primary">
+          SBLOCCA TERMINALE SQUADRA
+        </button>
+      </form>
+      <div id="unlockPinHint" style="font-size:0.75rem; color:var(--its-warn);"></div>
+    </section>
 
-  <!-- Vista 2: Gioco in corso -->
-  <section id="view-gioco" style="display:none;">
-    <h2>Sfide Attive</h2>
-    <div id="sfide-list"></div>
+    <!-- ===================================================================
+         STATO 1: ONBOARDING SQUADRA IN STATO 'ATTESA'
+         =================================================================== -->
+    <section id="onboardingSection" class="cyber-panel accent-blue onboarding-card">
+      <div class="onboarding-hero">
+        <div id="onbAvatar" class="onboarding-avatar avatar-blink"></div>
+        <div>
+          <div style="font-size:0.72rem; color:var(--its-mint); font-weight:800; letter-spacing:1px;">
+            ITS ACADEMY ICT PIEMONTE // BRIEFING
+          </div>
+          <h1 class="glitch-title" style="font-size:1.25rem; margin:2px 0;">HACK/IN/SCHOOL</h1>
+          <p style="font-size:0.8rem; color:var(--text-muted);">
+            Scegliete il vostro <strong>Nome in Codice</strong> prima che la regia avvii il timer da 90 minuti.
+          </p>
+        </div>
+      </div>
 
-    <hr>
+      <!-- Form scelta nome (prima della conferma) -->
+      <div id="nameSetupFormBox" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label for="teamNameInput" style="display:block; font-size:0.76rem; color:var(--text-muted); margin-bottom:6px;">
+            NOME IN CODICE SQUADRA (3–20 CARATTERI):
+          </label>
+          <input
+            id="teamNameInput"
+            class="cyber-input"
+            type="text"
+            maxlength="20"
+            autocomplete="off"
+            placeholder="Es. ZeroDay_Torino"
+          >
+        </div>
 
-    <div>
-      <h3>Hai trovato una flag segreta?</h3>
-      <input type="text" id="input-BONUS" placeholder="Inserisci flag segreta">
-      <button id="btn-BONUS" onclick="inviaFlag('BONUS')">Invia Bonus</button>
-      <div id="msg-BONUS"></div>
+        <ul class="validation-checklist" id="nameChecklist">
+          <li id="chkLen">○ Lunghezza tra 3 e 20 caratteri</li>
+          <li id="chkChars">○ Solo lettere, numeri, spazi, trattini (- _)</li>
+          <li id="chkUnique">○ Nome disponibile (non già scelto da altre squadre)</li>
+          <li id="chkClean">○ Nessun termine non consentito</li>
+        </ul>
+
+        <div class="onboarding-actions">
+          <button type="button" class="cyber-btn cyber-btn-secondary" onclick="generaNomeCasuale()">
+            🎲 GENERA NOME
+          </button>
+          <button id="confirmTeamNameBtn" type="button" class="cyber-btn cyber-btn-primary" disabled onclick="confermaNomeSquadra()">
+            ✔ CONFERMA IDENTITÀ
+          </button>
+        </div>
+      </div>
+
+      <!-- Riepilogo post-conferma con PIN anti-sabotaggio -->
+      <div id="nameConfirmedBox" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="pin-share-box">
+          <div style="font-size:0.74rem; color:var(--text-muted); text-transform:uppercase;">
+            IDENTITÀ CONFERMATA SUL MONITOR REGIA
+          </div>
+          <div id="confirmedTeamTitle" style="font-size:1.25rem; font-weight:800; color:#ffffff; margin-top:4px;"></div>
+          <div style="margin-top:12px; font-size:0.74rem; color:var(--its-warn);">
+            PIN ANTI-SABOTAGGIO PER I COMPAGNI DI SQUADRA:
+          </div>
+          <div id="confirmedPinDisplay" class="pin-big-code">----</div>
+          <p style="font-size:0.74rem; color:var(--text-muted);">
+            Comunica questo PIN a 4 cifre solo ai membri del tuo team se vogliono aprire il NoteBook sul loro telefono.
+          </p>
+        </div>
+
+        <div style="text-align:center; font-size:0.82rem; color:var(--its-blue); padding:8px;">
+          ⏳ In attesa che il Game Master avvii la gara...
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         STATO 2: TERMINALE OPERATIVO ('IN_CORSO' / 'PAUSA' / 'FINITA')
+         =================================================================== -->
+    <section id="gameTerminalSection" class="hidden">
+
+      <!-- Banner stato Pausa / Finita -->
+      <div id="stateNoticeBanner" class="cyber-panel accent-warn hidden" style="margin-bottom:14px; padding:12px;">
+        <strong id="stateNoticeTitle" style="color:var(--its-warn); font-size:0.86rem;"></strong>
+        <p id="stateNoticeDesc" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;"></p>
+      </div>
+
+      <!-- Navigazione a 3 Schede -->
+      <nav class="nb-tabs" aria-label="Sezioni Terminale">
+        <button class="nb-tab-btn active" data-tab="missioni" onclick="cambiaTab('missioni')">
+          MISSIONI (<span id="tabMissioniCount">0/10</span>)
+        </button>
+        <button class="nb-tab-btn" data-tab="dossier" onclick="cambiaTab('dossier')">
+          DOSSIER (<span id="tabDossierCount">0/10</span>)
+        </button>
+        <button class="nb-tab-btn" data-tab="bonus" onclick="cambiaTab('bonus')">
+          BONUS (<span id="tabBonusCount">3</span>)
+        </button>
+      </nav>
+
+      <!-- TAB 1: LE 10 MISSIONI -->
+      <div id="tabPanelMissioni" class="missions-list"></div>
+
+      <!-- TAB 2: DOSSIER OMBRA PROGRESSIVO -->
+      <div id="tabPanelDossier" class="hidden">
+        <div class="cyber-panel accent-magenta" style="margin-bottom:12px; padding:12px;">
+          <div style="font-size:0.76rem; font-weight:800; color:var(--its-magenta);">
+            // ARCHIVIO DECRIPTAZIONE OMBRA
+          </div>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">
+            Ogni risposta trasmessa decifra automaticamente un capitolo del dossier sull'identità dell'hacker <strong>OMBRA</strong>.
+          </p>
+        </div>
+        <div id="dossierList" class="dossier-list"></div>
+      </div>
+
+      <!-- TAB 3: FLAG BONUS -->
+      <div id="tabPanelBonus" class="hidden">
+        <div class="cyber-panel accent-blue" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:0.76rem; font-weight:800; color:var(--its-mint);">
+              // TRASMISSIONE FLAG BONUS (OPZIONALI)
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+              Avete individuato una flag nascosta nell'auditorium o nei sorgenti? Avete a disposizione massimo <strong>3 tentativi bonus</strong>. Ogni invio è definitivo.
+            </p>
+          </div>
+
+          <div style="font-size:0.8rem; color:var(--its-warn); font-weight:700;">
+            Tentativi bonus rimanenti: <span id="bonusRemainingText">3 / 3</span>
+          </div>
+
+          <div class="mission-submit-row">
+            <input
+              id="bonusFlagInput"
+              class="cyber-input"
+              type="text"
+              placeholder="Es. ITS-BONUS-7741"
+              autocomplete="off"
+            >
+            <button id="bonusSubmitBtn" type="button" class="cyber-btn cyber-btn-primary" onclick="preparaInvioBonus()">
+              TRASMETTI FLAG
+            </button>
+          </div>
+
+          <div id="bonusHistoryList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODALE DOPPIA CONFERMA (INVIO RISPOSTA IRREVERSIBILE / SBLOCCO AIUTO)
+       ===================================================================== -->
+  <div id="confirmModal" class="confirm-modal-backdrop hidden">
+    <div class="confirm-modal-box">
+      <div id="confirmModalKicker" style="color:var(--its-magenta); font-size:0.76rem; font-weight:800; letter-spacing:1.2px;">
+        // CONFERMA TRASMISSIONE DEFINITIVA
+      </div>
+      <p id="confirmModalLead" style="font-size:0.86rem; color:#ffffff; margin-top:8px;"></p>
+      <div id="confirmAnswerPreview" class="confirm-answer-preview"></div>
+      <p id="confirmModalWarning" style="font-size:0.76rem; color:var(--its-warn); line-height:1.45;"></p>
+      <div class="confirm-actions">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="chiudiModaleConferma()">
+          ANNULLA
+        </button>
+        <button id="confirmModalYesBtn" type="button" class="cyber-btn cyber-btn-primary">
+          CONFERMA E INVIA
+        </button>
+      </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Vista 3: Gioco in pausa -->
-  <section id="view-pausa" style="display:none;">
-    <h2>Sistema Sospeso</h2>
-    <p>La regia ha messo temporaneamente in pausa l'operazione. Attendi il ripristino...</p>
-  </section>
-
-  <!-- Vista 4: Gioco finito -->
-  <section id="view-finita" style="display:none;">
-    <h2>Tempo Scaduto</h2>
-    <p>L'operazione è terminata. Guarda il maxischermo per i risultati.</p>
-    <div id="riepilogo-finita"></div>
-  </section>
-
-  <!-- Vista Errore QR / Token -->
-  <section id="view-errore" style="display:none;">
-    <h2 id="errore-testo">QR non valido, chiama un facilitatore</h2>
-  </section>
+  <!-- TOAST FEEDBACK -->
+  <div id="toastBox" class="toast-box hidden"></div>
 
   <script src="assets/config.js"></script>
-  <script src="assets/api.js"></script>
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const TEAM = params.get("t");
-    const TOKEN = params.get("k");
+    /* ======================================================================
+       CONFIGURAZIONE API & PARAMETRI URL
+       URL del server in assets/config.js. Il QR porta ?t=ID&k=TOKEN
+       (accettati anche ?team=&token=). Senza parametri parte la demo.
+       ====================================================================== */
+    const API_URL = (window.CONFIG && window.CONFIG.API_URL) || "";
 
-    const draftInputs = {};
-    const activeCooldowns = {};
-    let fineGiocoTarget = null;
-    let lastRenderedHash = "";
+    const urlParams = new URLSearchParams(window.location.search);
+    const TEAM_ID = Number(urlParams.get("t") || urlParams.get("team")) || 7;
+    const TEAM_TOKEN = urlParams.get("k") || urlParams.get("token") || "";
+    const IS_DEMO_MODE = !TEAM_TOKEN || !API_URL;
 
-    const ERROR_MESSAGES = {
-      TOKEN_NON_VALIDO: "QR non valido, chiama un facilitatore.",
-      GIOCO_NON_ATTIVO: "La sfida non è attiva in questo momento.",
-      SFIDA_NON_APERTA: "Questa sfida non è ancora disponibile.",
-      TROPPI_TENTATIVI: "Troppi tentativi errati, attendi prima di riprovare.",
-      NESSUN_AIUTO_RIMASTO: "Nessun altro aiuto disponibile per questa sfida.",
-      SERVER_OCCUPATO: "Sistema momentaneamente occupato, riprova tra un attimo.",
-      ERRORE_INTERNO: "Errore temporaneo di sistema, riprova."
-    };
+    const STORAGE_DEV_KEY = `his_device_id_team_${TEAM_ID}`;
+    const STORAGE_PIN_KEY = `his_device_pin_team_${TEAM_ID}`;
 
-    function formatError(code) {
-      return ERROR_MESSAGES[code] || ("Errore di sistema: " + code);
+    function getOrCreateDeviceId() {
+      let dev = localStorage.getItem(STORAGE_DEV_KEY);
+      if (!dev) {
+        dev = "DEV-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+        localStorage.setItem(STORAGE_DEV_KEY, dev);
+      }
+      return dev;
     }
 
-    function showOnlyView(viewId) {
-      ["view-attesa", "view-gioco", "view-pausa", "view-finita", "view-errore"].forEach(id => {
-        document.getElementById(id).style.display = (id === viewId) ? "block" : "none";
-      });
-    }
+    let CURRENT_DEVICE_ID = getOrCreateDeviceId();
+    let SAVED_DEVICE_PIN = localStorage.getItem(STORAGE_PIN_KEY) || "";
 
-    function setOffline(isOffline) {
-      document.getElementById("net-banner").style.display = isOffline ? "block" : "none";
-    }
+    /* ======================================================================
+       UTILITY CONDIVISE (mascotte.js + normalizzazione canonica)
+       ====================================================================== */
+    const TEAM_COLORS = [
+      "#49E2B2", "#1E7DD3", "#E82888", "#00F5D4",
+      "#FF9E00", "#9D4EDD", "#80ED99", "#4CC9F0",
+      "#FF5D8F", "#FFD166", "#3A86FF", "#2EC4B6"
+    ];
 
-    function formatDurationHHMMSS(ms) {
-      if (ms <= 0) return "00:00:00";
-      const totalSec = Math.floor(ms / 1000);
-      const h = Math.floor(totalSec / 3600);
-      const m = Math.floor((totalSec % 3600) / 60);
-      const s = totalSec % 60;
-      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
-    }
+    const PAROLE_VIETATE = [
+      "CAZZO", "MERDA", "STRONZO", "PUTTANA", "TROIA", "VAFFANCULO",
+      "COGLIONE", "FIGA", "MINCHIA", "PORCO", "DIO", "MADONNA", "NEGRO", "FROCIO"
+    ];
 
-    function aggiornaTimer() {
-      const el = document.getElementById("timer-display");
-      if (!fineGiocoTarget) {
-        el.textContent = "--:--:--";
-        return;
-      }
-      el.textContent = formatDurationHHMMSS(fineGiocoTarget - Date.now());
-    }
-
-    async function loadStato() {
-      if (!TEAM || !TOKEN) {
-        document.getElementById("team-header").textContent = "Accesso negato";
-        showOnlyView("view-errore");
-        return;
-      }
-
-      try {
-        const res = await callApi({ action: "stato", team: Number(TEAM), token: TOKEN });
-        setOffline(false);
-
-        if (!res.ok) {
-          document.getElementById("team-header").textContent = "Errore";
-          document.getElementById("errore-testo").textContent = formatError(res.error);
-          showOnlyView("view-errore");
-          return;
-        }
-
-        renderStato(res.data);
-      } catch (err) {
-        setOffline(true);
-      }
-    }
-
-    function renderStato(data) {
-      document.getElementById("team-header").textContent =
-        `${data.squadra} | Bonus trovati: ${data.bonus_trovati}`;
-
-      fineGiocoTarget = data.fine_gioco ? Number(data.fine_gioco) : null;
-      aggiornaTimer();
-
-      if (data.stato_gioco === "attesa") {
-        lastRenderedHash = "";
-        showOnlyView("view-attesa");
-        return;
-      }
-
-      if (data.stato_gioco === "pausa") {
-        lastRenderedHash = "";
-        showOnlyView("view-pausa");
-        return;
-      }
-
-      if (data.stato_gioco === "finita") {
-        lastRenderedHash = "";
-        showOnlyView("view-finita");
-        const risolte = data.sfide.filter(s => s.risolta);
-        document.getElementById("riepilogo-finita").innerHTML =
-          `<p>Sfide risolte: ${risolte.length} | Bonus trovati: ${data.bonus_trovati}</p>`;
-        return;
-      }
-
-      // Stato: in_corso
-      showOnlyView("view-gioco");
-
-      // Non ridisegnare se i dati delle sfide non sono cambiati o se l'utente sta digitando
-      const newHash = JSON.stringify(data.sfide);
-      const activeEl = document.activeElement;
-      const isTyping = activeEl && activeEl.tagName === "INPUT" && activeEl.id.startsWith("input-");
-
-      if (newHash === lastRenderedHash || isTyping) {
-        return;
-      }
-      lastRenderedHash = newHash;
-
-      data.sfide.forEach(s => {
-        const inp = document.getElementById("input-" + s.id);
-        if (inp) draftInputs[s.id] = inp.value;
-      });
-
-      const container = document.getElementById("sfide-list");
-      let html = "";
-
-      if (data.sfide.length === 0) {
-        html = "<p>Nessuna sfida ancora aperta.</p>";
-      } else {
-        data.sfide.forEach(s => {
-          html += `<fieldset id="card-${s.id}" style="margin-bottom: 16px;">
-            <legend><strong>${escapeHtml(s.id)} – ${escapeHtml(s.titolo)}</strong> (${s.risolta ? "RISOLTA" : "APERTA"})</legend>`;
-
-          if (s.aiuti && s.aiuti.length > 0) {
-            html += `<div><strong>Aiuti sbloccati:</strong><ul>`;
-            s.aiuti.forEach((testoAiuto, i) => {
-              html += `<li>Aiuto ${i + 1}: ${escapeHtml(testoAiuto)}</li>`;
-            });
-            html += `</ul></div>`;
-          }
-
-          if (s.risolta) {
-            html += `<p><strong>Frammento recuperato:</strong> ${escapeHtml(s.frammento)}</p>`;
-          } else {
-            const savedVal = escapeHtml(draftInputs[s.id] || "");
-            const hasMoreAiuti = (s.aiuti ? s.aiuti.length : 0) < 3;
-
-            html += `
-              <div>
-                <input type="text" id="input-${s.id}" value="${savedVal}" placeholder="Inserisci flag">
-                <button id="btn-${s.id}" onclick="inviaFlag('${s.id}')">Invia</button>
-                ${hasMoreAiuti ? `<button id="btn-aiuto-${s.id}" onclick="chiediAiuto('${s.id}')">Chiedi aiuto</button>` : ""}
-              </div>
-              <div id="msg-${s.id}"></div>
-            `;
-          }
-
-          html += `</fieldset>`;
-        });
-      }
-
-      container.innerHTML = html;
-      Object.keys(activeCooldowns).forEach(sId => aggiornaTimerBlocco(sId));
-    }
-
-    async function inviaFlag(sfidaId) {
-      const inp = document.getElementById("input-" + sfidaId);
-      const msg = document.getElementById("msg-" + sfidaId);
-      const btn = document.getElementById("btn-" + sfidaId);
-      const val = inp.value;
-
-      if (!val.trim()) {
-        msg.textContent = "Inserisci una flag prima di inviare.";
-        return;
-      }
-
-      draftInputs[sfidaId] = val;
-      btn.disabled = true;
-      msg.textContent = "Verifica in corso...";
-
-      try {
-        const res = await callApi({
-          action: "invia",
-          team: Number(TEAM),
-          token: TOKEN,
-          sfida: sfidaId,
-          flag: val
-        });
-        setOffline(false);
-
-        if (!res.ok) {
-          if (res.error === "TROPPI_TENTATIVI" && res.data?.attendi_secondi) {
-            avviaBlocco(sfidaId, res.data.attendi_secondi);
-          } else {
-            msg.textContent = formatError(res.error);
-            btn.disabled = false;
-          }
-          return;
-        }
-
-        const d = res.data;
-        if (d.esito === "giusta") {
-          delete draftInputs[sfidaId];
-          lastRenderedHash = "";
-          if (sfidaId === "BONUS") {
-            inp.value = "";
-            msg.textContent = "✅ BONUS TROVATO! " + d.frammento;
-          }
-          await loadStato();
-        } else if (d.esito === "gia_risolta") {
-          delete draftInputs[sfidaId];
-          lastRenderedHash = "";
-          if (sfidaId === "BONUS") inp.value = "";
-          msg.textContent = "ℹ️ Hai già riscattato questa flag!";
-          await loadStato();
-        } else {
-          if (d.attendi_secondi > 0) {
-            avviaBlocco(sfidaId, d.attendi_secondi);
-          } else {
-            msg.textContent = "❌ Flag non valida. Riprova.";
-            btn.disabled = false;
-          }
-        }
-      } catch (err) {
-        setOffline(true);
-        msg.textContent = "Connessione assente, riprova.";
-        btn.disabled = false;
-      }
-    }
-
-    async function chiediAiuto(sfidaId) {
-      const msg = document.getElementById("msg-" + sfidaId);
-      const btnAiuto = document.getElementById("btn-aiuto-" + sfidaId);
-
-      const ok = window.confirm("Questo aiuto costa punti. Vuoi sbloccarlo?");
-      if (!ok) return;
-
-      if (btnAiuto) btnAiuto.disabled = true;
-      msg.textContent = "Sblocco aiuto in corso...";
-
-      try {
-        const res = await callApi({
-          action: "aiuto",
-          team: Number(TEAM),
-          token: TOKEN,
-          sfida: sfidaId
-        });
-        setOffline(false);
-
-        if (!res.ok) {
-          msg.textContent = formatError(res.error);
-          if (btnAiuto) btnAiuto.disabled = false;
-          return;
-        }
-
-        lastRenderedHash = "";
-        await loadStato();
-      } catch (err) {
-        setOffline(true);
-        msg.textContent = "Connessione assente, riprova.";
-        if (btnAiuto) btnAiuto.disabled = false;
-      }
-    }
-
-    function avviaBlocco(sfidaId, secondi) {
-      activeCooldowns[sfidaId] = Date.now() + (secondi * 1000);
-      aggiornaTimerBlocco(sfidaId);
-    }
-
-    function aggiornaTimerBlocco(sfidaId) {
-      const scadenza = activeCooldowns[sfidaId];
-      if (!scadenza) return;
-
-      const msg = document.getElementById("msg-" + sfidaId);
-      const btn = document.getElementById("btn-" + sfidaId);
-      const rimasti = Math.ceil((scadenza - Date.now()) / 1000);
-
-      if (rimasti <= 0) {
-        delete activeCooldowns[sfidaId];
-        if (btn) btn.disabled = false;
-        if (msg) msg.textContent = "Puoi riprovare ora.";
-        return;
-      }
-
-      if (btn) btn.disabled = true;
-      if (msg) msg.textContent = `⏳ Troppi tentativi errati. Attendi ${rimasti}s...`;
-      setTimeout(() => aggiornaTimerBlocco(sfidaId), 1000);
+    function getTeamColor(teamId) {
+      const id = Math.max(1, Number(teamId) || 1);
+      return TEAM_COLORS[(id - 1) % TEAM_COLORS.length];
     }
 
     function escapeHtml(str) {
-      if (!str) return "";
+      if (str === null || str === undefined) return "";
       return String(str)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -357,10 +1087,889 @@
         .replace(/"/g, "&quot;");
     }
 
-    const pollMs = (typeof CONFIG !== "undefined" && CONFIG.POLL_STATO_MS) ? CONFIG.POLL_STATO_MS : 15000;
-    loadStato();
-    setInterval(aggiornaTimer, 1000);
-    setInterval(loadStato, pollMs + Math.floor(Math.random() * 3000));
+    function normalizzaRisposta(raw) {
+      return String(raw || "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9\s\-_]/g, "")
+        .toUpperCase()
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function buildTeamAvatarSVG(teamId, mainColor) {
+      const id = Number(teamId) || 1;
+      const color = mainColor || getTeamColor(id);
+      const hatType = id % 10;
+      const eyeType = Math.floor(id / 10) % 3;
+      const legType = id % 2;
+      const accentColor = TEAM_COLORS[(id * 5 + 3) % TEAM_COLORS.length];
+
+      const hats = [
+        "",
+        `<rect x="6" y="0" width="3" height="2" fill="${accentColor}"/><rect x="7" y="2" width="1" height="2" fill="#fff"/>`,
+        `<rect x="3" y="1" width="2" height="3" fill="${accentColor}"/><rect x="10" y="1" width="2" height="3" fill="${accentColor}"/>`,
+        `<rect x="4" y="1" width="7" height="2" fill="#ffd166"/><rect x="4" y="0" width="1" height="1" fill="#ffd166"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/><rect x="10" y="0" width="1" height="1" fill="#ffd166"/>`,
+        `<rect x="3" y="2" width="10" height="2" fill="${accentColor}"/><rect x="4" y="1" width="6" height="1" fill="${accentColor}"/>`,
+        `<rect x="6" y="0" width="3" height="4" fill="${accentColor}"/>`,
+        `<rect x="2" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="3" y="3" width="1" height="1" fill="#ff5d8f"/><rect x="11" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="11" y="3" width="1" height="1" fill="#ff5d8f"/>`,
+        `<rect x="3" y="2" width="9" height="1" fill="#fff"/><rect x="5" y="0" width="5" height="2" fill="#fff"/>`,
+        `<rect x="4" y="2" width="7" height="2" fill="${accentColor}"/><rect x="2" y="3" width="2" height="3" fill="#fff"/><rect x="11" y="3" width="2" height="3" fill="#fff"/>`,
+        `<rect x="5" y="1" width="5" height="3" fill="${accentColor}"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/>`
+      ];
+
+      const eyes = [
+        `<rect x="4" y="6" width="2" height="3" fill="#000"/><rect x="9" y="6" width="2" height="3" fill="#000"/>`,
+        `<rect x="3" y="6" width="9" height="2" fill="#000"/><rect x="4" y="6" width="3" height="1" fill="#fff"/><rect x="9" y="6" width="2" height="1" fill="#fff"/>`,
+        `<rect x="4" y="6" width="2" height="2" fill="#000"/><rect x="9" y="7" width="2" height="2" fill="#000"/>`
+      ];
+
+      const legs = legType === 0
+        ? `<rect x="4" y="12" width="2" height="2" fill="${color}"/><rect x="9" y="12" width="2" height="2" fill="${color}"/>`
+        : `<rect x="3" y="12" width="2" height="2" fill="${color}"/><rect x="6" y="12" width="3" height="2" fill="${color}"/><rect x="10" y="12" width="2" height="2" fill="${color}"/>`;
+
+      return `
+        <svg class="pixel-avatar" viewBox="0 0 15 14" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          ${hats[hatType]}
+          <rect x="2" y="4" width="11" height="8" fill="${color}"/>
+          <g class="avatar-arms">
+            <rect x="0" y="6" width="2" height="4" fill="${color}"/>
+            <rect x="13" y="6" width="2" height="4" fill="${color}"/>
+          </g>
+          <g class="avatar-eyes">
+            ${eyes[eyeType]}
+          </g>
+          ${legs}
+        </svg>
+      `;
+    }
+
+    /* ======================================================================
+       STATO APPLICATIVO & DATI SIMULATI PER ANTEPRIMA
+       ====================================================================== */
+    const DOSSIER_TESTI_DEMO = [
+      { capitolo: 1, titolo: "L'INTRUSIONE NOTTURNA", testo: "Alle 02:14 un account di servizio della rete didattica ITS ha scaricato i registri dei laboratori usando un proxy interno." },
+      { capitolo: 2, titolo: "LA FIRMA DIGITALE", testo: "Nei metadati dei pacchetti intercettati compare sempre lo stesso alias: 'OMBRA'. Non cerca denaro, vuole mettere alla prova gli studenti." },
+      { capitolo: 3, titolo: "IL SERVER FANTASMA", testo: "Le tracce DNS puntano a una vecchia workstation dismessa nel laboratorio di cybersecurity di Torino." },
+      { capitolo: 4, titolo: "IL CODICE DI ACCESSO", testo: "OMBRA ha diviso la chiave di ripristino in 10 frammenti sparsi tra log, profili social e comunicazioni cifrate." },
+      { capitolo: 5, titolo: "L'INCONTRO IN RETE", testo: "Un messaggio intercettato su IRC rivela che OMBRA conosce la struttura interna dei corsi ITS Academy." },
+      { capitolo: 6, titolo: "IL DOPPIO GIOCO", testo: "Qualcuno ha tentato di depistare le indagini caricando falsi file di log con timestamp alterati." },
+      { capitolo: 7, titolo: "LA COORDINATA", testo: "Combinando gli indirizzi IP emersi nella Fase 3 si ottiene la sottorete esatta del nodo centrale." },
+      { capitolo: 8, titolo: "LA CONFESSIONE PARZIALE", testo: "'Se siete arrivati fin qui, forse avete davvero la stoffa per difendere queste infrastrutture' — messaggio lasciato nel banner SSH." },
+      { capitolo: 9, titolo: "IL CONTO ALLA ROVESCIA", testo: "Il protocollo di autodifesa del mainframe si attiverà allo scadere dei 90 minuti. Manca pochissimo." },
+      { capitolo: 10, titolo: "IDENTITÀ SVELATA", testo: "OMBRA non è un attaccante esterno: è il sistema di simulazione avanzato progettato dai docenti ITS per selezionare i migliori analisti!" }
+    ];
+
+    let appState = {
+      team_id: TEAM_ID,
+      squadra: `Squadra #${TEAM_ID}`,
+      nome_confermato: false,
+      dispositivo_autorizzato: true,
+      pin_dispositivo: "",
+      owner_device_id: "",
+      nomi_occupati: ["ZeroDay Torino", "ByteBusters", "NullPointer", "CyberMole", "DedSec_PIE"],
+      stato_gioco: "attesa",
+      round_aperto: 5,
+      fine_gioco: 0,
+      tempo_residuo_ms: 90 * 60 * 1000,
+      sfide: [
+        { posizione: 1, sfida_id: "S01", fase: 1, aperta: true, titolo: "Profilo Social Violato", codice_variante: "S01-V04", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9_-]{4,20}$", formato_desc: "Codice alfanumerico (es. TORINO2026)", costi_aiuto: [15, 25, 40], testi_aiuto: ["Controlla la bio e la data del primo post pubblico.", "Il nome dell'animale domestico è combinato con l'anno di nascita.", "Formato: NOMEANNO tutto maiuscolo senza spazi."], aiuti: [] },
+        { posizione: 2, sfida_id: "S02", fase: 1, aperta: true, titolo: "Metadati Foto Rubata", codice_variante: "S02-V11", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9_-]{3,20}$", formato_desc: "Nome città o modello fotocamera", costi_aiuto: [15, 25, 40], testi_aiuto: ["Analizza i campi EXIF dell'immagine allegata.", "Guarda le coordinate GPS o il campo Commento.", "La parola chiave inizia con 'S' e ha 6 lettere."], aiuti: [] },
+        { posizione: 3, sfida_id: "S06", fase: 2, aperta: true, titolo: "Phishing Bancario", codice_variante: "S06-V02", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9._-]+$", formato_desc: "Dominio malevolo reale", costi_aiuto: [15, 25, 40], testi_aiuto: ["Ispeziona l'header Return-Path dell'email.", "Fai attenzione ai caratteri simili (omografi) nel dominio.", "Il dominio termina con .XYZ"], aiuti: [] },
+        { posizione: 4, sfida_id: "S08", fase: 2, aperta: true, titolo: "Allegato Sospetto", codice_variante: "S08-V19", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9_-]+$", formato_desc: "Hash o stringa chiave", costi_aiuto: [15, 25, 40], testi_aiuto: ["Non eseguire il file: leggi le stringhe ASCII al suo interno.", "Cerca il prefisso FLAG- nel testo decodificato.", "La stringa ha 4 cifre finali."], aiuti: [] },
+        { posizione: 5, sfida_id: "S11", fase: 3, aperta: true, titolo: "Password negli Indizi", codice_variante: "S11-V07", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9_-]{4,20}$", formato_desc: "Password ricostruita", costi_aiuto: [15, 25, 40], testi_aiuto: ["Unisci i tre indizi del post-it sulla scrivania.", "L'ordine è: Città + Simbolo '_' + Anno.", "Tutto in maiuscolo."], aiuti: [] },
+        { posizione: 6, sfida_id: "S14", fase: 3, aperta: true, titolo: "Accesso Anomalo ai Log", codice_variante: "S14-V15", inviata: false, risposta_inviata: null, formato: "^[0-9]{1,3}_[0-9]{1,3}$", formato_desc: "Ultimi due ottetti IP (es. 192_44)", costi_aiuto: [15, 25, 40], testi_aiuto: ["Filtra solo i tentativi con codice HTTP 200 dopo mezzanotte.", "C'è un solo IP esterno che scarica più di 50 MB.", "Separatore underscore tra i due numeri."], aiuti: [] },
+        { posizione: 7, sfida_id: "S16", fase: 4, aperta: true, titolo: "Cifrario di Cesare", codice_variante: "S16-V09", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9 _-]+$", formato_desc: "Parola decifrata", costi_aiuto: [15, 25, 40], testi_aiuto: ["Lo shift dell'alfabeto è indicato dal numero di stanza sul badge.", "Prova a spostare indietro di 7 posizioni.", "È una parola italiana legata alle reti."], aiuti: [] },
+        { posizione: 8, sfida_id: "S19", fase: 4, aperta: true, titolo: "Messaggio Base64", codice_variante: "S19-V22", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9_-]+$", formato_desc: "Codice estratto", costi_aiuto: [15, 25, 40], testi_aiuto: ["Riconosci il padding '==' finale tipico della codifica Base64.", "Decodifica due volte consecutive la stringa.", "Otterrai un codice nel formato OMBRA-XXXX."], aiuti: [] },
+        { posizione: 9, sfida_id: "S21", fase: 5, aperta: true, titolo: "Sabotaggio Log Server", codice_variante: "S21-V03", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9_-]+$", formato_desc: "ID processo malevolo", costi_aiuto: [15, 25, 40], testi_aiuto: ["Confronta l'hash del binario cron con quello ufficiale.", "Il processo nascosto gira sotto l'utente www-data.", "Inserisci il nome completo del demone."], aiuti: [] },
+        { posizione: 10, sfida_id: "S25", fase: 5, aperta: true, titolo: "Chiusura del Cerchio", codice_variante: "S25-V14", inviata: false, risposta_inviata: null, formato: "^[A-Z0-9_-]+$", formato_desc: "Chiave finale di ripristino", costi_aiuto: [15, 25, 40], testi_aiuto: ["Combina la prima lettera di ciascuna delle 4 fasi precedenti.", "Aggiungi il codice stanza del laboratorio finale.", "Formato: XXXX-2026."], aiuti: [] }
+      ],
+      bonus_inviati: 0,
+      bonus_rimasti: 3,
+      bonus_storico: [],
+      dossier: DOSSIER_TESTI_DEMO.map(d => ({
+        capitolo: d.capitolo,
+        sbloccato: false,
+        titolo: `CAPITOLO ${d.capitolo} — [DATI CIFRATI]`,
+        testo: null
+      })),
+      evento_ombra: null
+    };
+
+    let tabAttiva = "missioni";
+    let pendingModalAction = null;
+    let timerInterval = null;
+    let pollInterval = null;
+
+    /* ======================================================================
+       INIZIALIZZAZIONE
+       ====================================================================== */
+    function init() {
+      const avatarSvg = buildTeamAvatarSVG(TEAM_ID, getTeamColor(TEAM_ID));
+      document.getElementById("hudAvatar").innerHTML = avatarSvg;
+      document.getElementById("onbAvatar").innerHTML = avatarSvg;
+      document.getElementById("hudTeamId").textContent = `TEAM #${String(TEAM_ID).padStart(2, "0")}`;
+
+      if (!IS_DEMO_MODE) {
+        document.getElementById("demoToolbar").classList.add("hidden");
+        sincronizzaConServer();
+        pollInterval = setInterval(sincronizzaConServer, 6000);
+      } else {
+        renderTutto();
+      }
+
+      timerInterval = setInterval(aggiornaTimerHud, 500);
+    }
+
+    async function apiCall(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function sincronizzaConServer() {
+      if (IS_DEMO_MODE) return;
+      try {
+        const resp = await apiCall({
+          action: "stato",
+          team: TEAM_ID,
+          token: TEAM_TOKEN,
+          device_id: CURRENT_DEVICE_ID,
+          pin_dispositivo: SAVED_DEVICE_PIN
+        });
+        if (resp.ok && resp.data) {
+          const d = resp.data;
+          appState.team_id = d.team_id;
+          appState.squadra = d.squadra;
+          appState.nome_confermato = d.nome_confermato;
+          appState.dispositivo_autorizzato = d.dispositivo_autorizzato;
+          if (d.pin_dispositivo) {
+            appState.pin_dispositivo = d.pin_dispositivo;
+            SAVED_DEVICE_PIN = d.pin_dispositivo;
+            localStorage.setItem(STORAGE_PIN_KEY, d.pin_dispositivo);
+          }
+          appState.nomi_occupati = d.nomi_occupati || [];
+          appState.stato_gioco = d.stato_gioco;
+          appState.round_aperto = d.round_aperto;
+          appState.fine_gioco = d.fine_gioco;
+          appState.tempo_residuo_ms = d.tempo_residuo_ms;
+          appState.sfide = d.sfide || [];
+          appState.bonus_inviati = d.bonus_inviati || 0;
+          appState.bonus_rimasti = d.bonus_rimasti ?? 3;
+          appState.dossier = d.dossier || [];
+          appState.evento_ombra = d.evento_ombra || null;
+          renderTutto();
+        }
+      } catch (err) {
+        console.warn("Errore sincronizzazione server:", err);
+      }
+    }
+
+    /* ======================================================================
+       RENDER GENERALE & ROUTING STATI
+       ====================================================================== */
+    function renderTutto() {
+      // Header HUD
+      const titoloTeam = appState.nome_confermato
+        ? appState.squadra
+        : `TEAM #${String(appState.team_id).padStart(2, "0")} — IN ATTESA NOME`;
+      document.getElementById("hudTeamName").textContent = titoloTeam;
+
+      const pinPill = document.getElementById("hudDevicePinPill");
+      if (appState.nome_confermato && appState.dispositivo_autorizzato && appState.pin_dispositivo) {
+        pinPill.classList.remove("hidden");
+        document.getElementById("hudDevicePinVal").textContent = appState.pin_dispositivo;
+      } else {
+        pinPill.classList.add("hidden");
+      }
+
+      const badge = document.getElementById("hudStatusBadge");
+      const statusText = document.getElementById("hudStatusText");
+      badge.className = "status-badge status-" + appState.stato_gioco;
+      const labels = {
+        attesa: "ATTESA",
+        in_corso: "IN CORSO",
+        pausa: "PAUSA",
+        finita: "FINITA"
+      };
+      statusText.textContent = labels[appState.stato_gioco] || appState.stato_gioco;
+
+      // Banner OMBRA
+      const ombraBanner = document.getElementById("ombraBanner");
+      if (appState.evento_ombra && Date.now() <= Number(appState.evento_ombra.scade_ms)) {
+        document.getElementById("ombraBannerText").textContent = appState.evento_ombra.testo;
+        ombraBanner.classList.remove("hidden");
+      } else {
+        ombraBanner.classList.add("hidden");
+      }
+
+      // Routing schermate principali
+      const pinGate = document.getElementById("pinGateSection");
+      const onbSec = document.getElementById("onboardingSection");
+      const termSec = document.getElementById("gameTerminalSection");
+
+      pinGate.classList.add("hidden");
+      onbSec.classList.add("hidden");
+      termSec.classList.add("hidden");
+
+      if (appState.nome_confermato && !appState.dispositivo_autorizzato) {
+        pinGate.classList.remove("hidden");
+        if (IS_DEMO_MODE && appState.pin_dispositivo) {
+          document.getElementById("unlockPinHint").textContent =
+            `[Modalità Demo] Il PIN generato dal primo telefono è: ${appState.pin_dispositivo}`;
+        }
+        return;
+      }
+
+      if (appState.stato_gioco === "attesa") {
+        onbSec.classList.remove("hidden");
+        renderOnboarding();
+      } else {
+        termSec.classList.remove("hidden");
+        renderTerminaleOperativo();
+      }
+
+      aggiornaTimerHud();
+    }
+
+    function aggiornaTimerHud() {
+      const el = document.getElementById("hudTimer");
+      let ms = 0;
+      if (appState.stato_gioco === "attesa") {
+        ms = 90 * 60 * 1000;
+      } else if (appState.stato_gioco === "pausa") {
+        ms = Number(appState.tempo_residuo_ms) || 0;
+      } else if (appState.stato_gioco === "in_corso" && appState.fine_gioco > 0) {
+        ms = Math.max(0, Number(appState.fine_gioco) - Date.now());
+        if (ms === 0 && IS_DEMO_MODE) {
+          appState.stato_gioco = "finita";
+          renderTutto();
+        }
+      }
+      const totSec = Math.ceil(ms / 1000);
+      const min = String(Math.floor(totSec / 60)).padStart(2, "0");
+      const sec = String(totSec % 60).padStart(2, "0");
+      el.textContent = `${min}:${sec}`;
+    }
+
+    /* ======================================================================
+       ONBOARDING NOME SQUADRA & VALIDAZIONE LIVE
+       ====================================================================== */
+    const PREFISSI_NOME = ["ZeroDay", "Cyber", "Null", "Root", "Shadow", "Kernel", "Byte", "Dark", "Neon", "Crypto"];
+    const SUFFISSI_NOME = ["Torino", "Packet", "Access", "Punks", "Mole", "Hunter", "Squad", "Proxy", "Ghost", "Node"];
+
+    function generaNomeCasuale() {
+      let candidato = "";
+      for (let i = 0; i < 20; i++) {
+        const p = PREFISSI_NOME[Math.floor(Math.random() * PREFISSI_NOME.length)];
+        const s = SUFFISSI_NOME[Math.floor(Math.random() * SUFFISSI_NOME.length)];
+        const num = Math.floor(10 + Math.random() * 89);
+        candidato = `${p}_${s}${num}`.slice(0, 20);
+        const norm = normalizzaRisposta(candidato);
+        if (!appState.nomi_occupati.some(n => normalizzaRisposta(n) === norm)) break;
+      }
+      const input = document.getElementById("teamNameInput");
+      input.value = candidato;
+      validaInputNome();
+    }
+
+    document.getElementById("teamNameInput").addEventListener("input", validaInputNome);
+
+    function validaInputNome() {
+      const raw = document.getElementById("teamNameInput").value.replace(/\s+/g, " ").trim();
+      const norm = normalizzaRisposta(raw);
+
+      const okLen = raw.length >= 3 && raw.length <= 20;
+      const okChars = raw.length > 0 && /^[a-zA-Z0-9À-ÿ _\-]+$/.test(raw);
+      const okUnique = raw.length > 0 && !appState.nomi_occupati.some(n => normalizzaRisposta(n) === norm);
+      const okClean = raw.length > 0 && !PAROLE_VIETATE.some(p => norm.includes(p));
+
+      aggiornaRigaCheck("chkLen", okLen, "Lunghezza tra 3 e 20 caratteri");
+      aggiornaRigaCheck("chkChars", okChars, "Solo lettere, numeri, spazi, trattini (- _)");
+      aggiornaRigaCheck("chkUnique", okUnique, okUnique ? "Nome disponibile" : "Nome già preso da un'altra squadra!");
+      aggiornaRigaCheck("chkClean", okClean, "Nessun termine non consentito");
+
+      document.getElementById("confirmTeamNameBtn").disabled = !(okLen && okChars && okUnique && okClean);
+    }
+
+    function aggiornaRigaCheck(id, valid, label) {
+      const el = document.getElementById(id);
+      const raw = document.getElementById("teamNameInput").value.trim();
+      if (!raw) {
+        el.className = "";
+        el.textContent = "○ " + label;
+      } else if (valid) {
+        el.className = "ok";
+        el.textContent = "✔ " + label;
+      } else {
+        el.className = "err";
+        el.textContent = "✖ " + label;
+      }
+    }
+
+    async function confermaNomeSquadra() {
+      const raw = document.getElementById("teamNameInput").value.replace(/\s+/g, " ").trim();
+      const btn = document.getElementById("confirmTeamNameBtn");
+      btn.disabled = true;
+
+      if (IS_DEMO_MODE) {
+        const pin = String(Math.floor(1000 + Math.random() * 9000));
+        appState.squadra = raw;
+        appState.nome_confermato = true;
+        appState.owner_device_id = CURRENT_DEVICE_ID;
+        appState.dispositivo_autorizzato = true;
+        appState.pin_dispositivo = pin;
+        SAVED_DEVICE_PIN = pin;
+        localStorage.setItem(STORAGE_PIN_KEY, pin);
+        mostraToast("Identità registrata! PIN dispositivo: " + pin);
+        renderTutto();
+        return;
+      }
+
+      try {
+        const resp = await apiCall({
+          action: "set_nome",
+          team: TEAM_ID,
+          token: TEAM_TOKEN,
+          nome: raw,
+          device_id: CURRENT_DEVICE_ID
+        });
+        if (resp.ok && resp.data) {
+          appState.squadra = resp.data.nome;
+          appState.nome_confermato = true;
+          appState.pin_dispositivo = resp.data.pin_dispositivo;
+          SAVED_DEVICE_PIN = resp.data.pin_dispositivo;
+          localStorage.setItem(STORAGE_PIN_KEY, SAVED_DEVICE_PIN);
+          mostraToast("Nome squadra confermato!");
+          renderTutto();
+        } else {
+          mostraToast("Errore: " + (resp.error || "NOME_NON_VALIDO"));
+          btn.disabled = false;
+        }
+      } catch (err) {
+        mostraToast("Errore di rete durante la conferma.");
+        btn.disabled = false;
+      }
+    }
+
+    function renderOnboarding() {
+      const formBox = document.getElementById("nameSetupFormBox");
+      const confBox = document.getElementById("nameConfirmedBox");
+      if (appState.nome_confermato) {
+        formBox.classList.add("hidden");
+        confBox.classList.remove("hidden");
+        document.getElementById("confirmedTeamTitle").textContent = appState.squadra;
+        document.getElementById("confirmedPinDisplay").textContent = appState.pin_dispositivo || "----";
+      } else {
+        confBox.classList.add("hidden");
+        formBox.classList.remove("hidden");
+        validaInputNome();
+      }
+    }
+
+    /* ======================================================================
+       SBLOCCO SECONDO DISPOSITIVO CON PIN A 4 CIFRE
+       ====================================================================== */
+    document.getElementById("unlockDeviceForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pinInserito = document.getElementById("unlockPinInput").value.trim();
+
+      if (IS_DEMO_MODE) {
+        if (pinInserito === appState.pin_dispositivo) {
+          SAVED_DEVICE_PIN = pinInserito;
+          localStorage.setItem(STORAGE_PIN_KEY, pinInserito);
+          appState.dispositivo_autorizzato = true;
+          mostraToast("Dispositivo autorizzato con successo!");
+          renderTutto();
+        } else {
+          mostraToast("PIN a 4 cifre errato.");
+        }
+        return;
+      }
+
+      SAVED_DEVICE_PIN = pinInserito;
+      localStorage.setItem(STORAGE_PIN_KEY, pinInserito);
+      await sincronizzaConServer();
+      if (!appState.dispositivo_autorizzato) {
+        mostraToast("PIN non valido per questa squadra.");
+      } else {
+        mostraToast("Terminale sbloccato!");
+      }
+    });
+
+    /* ======================================================================
+       TERMINALE OPERATIVO: TAB, MISSIONI, AIUTI, DOSSIER E BONUS
+       ====================================================================== */
+    function cambiaTab(nomeTab) {
+      tabAttiva = nomeTab;
+      document.querySelectorAll(".nb-tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === nomeTab);
+      });
+      document.getElementById("tabPanelMissioni").classList.toggle("hidden", nomeTab !== "missioni");
+      document.getElementById("tabPanelDossier").classList.toggle("hidden", nomeTab !== "dossier");
+      document.getElementById("tabPanelBonus").classList.toggle("hidden", nomeTab !== "bonus");
+    }
+
+    function renderTerminaleOperativo() {
+      const inviateCount = appState.sfide.filter(s => s.inviata).length;
+      const dossierCount = appState.dossier.filter(d => d.sbloccato).length;
+
+      document.getElementById("tabMissioniCount").textContent = `${inviateCount}/10`;
+      document.getElementById("tabDossierCount").textContent = `${dossierCount}/10`;
+      document.getElementById("tabBonusCount").textContent = String(appState.bonus_rimasti);
+
+      // Banner stato Pausa / Finita
+      const notice = document.getElementById("stateNoticeBanner");
+      if (appState.stato_gioco === "pausa") {
+        notice.classList.remove("hidden");
+        document.getElementById("stateNoticeTitle").textContent = "⏸ PARTITA IN PAUSA DALLA REGIA";
+        document.getElementById("stateNoticeDesc").textContent = "Il timer è congelato e gli invii sono temporaneamente sospesi.";
+      } else if (appState.stato_gioco === "finita") {
+        notice.classList.remove("hidden");
+        document.getElementById("stateNoticeTitle").textContent = "⏹ TEMPO SCADUTO — INVII CHIUSI";
+        document.getElementById("stateNoticeDesc").textContent = "Guardate il monitor principale in auditorium per la rivelazione della classifica!";
+      } else {
+        notice.classList.add("hidden");
+      }
+
+      renderListaMissioni();
+      renderDossierOmbra();
+      renderSezioneBonus();
+    }
+
+    let ultimaFirmaMissioni = "";
+
+    function renderListaMissioni() {
+      const container = document.getElementById("tabPanelMissioni");
+      const giocoAttivo = appState.stato_gioco === "in_corso";
+
+      // Ridisegna solo se qualcosa è cambiato: così sul telefono
+      // la tastiera non si chiude e il testo scritto non si perde.
+      const firma = JSON.stringify([appState.stato_gioco, appState.round_aperto, appState.sfide]);
+      if (firma === ultimaFirmaMissioni) return;
+      ultimaFirmaMissioni = firma;
+
+      const bozze = {};
+      container.querySelectorAll("input[id^='ansInput_']").forEach(el => { bozze[el.id] = el.value; });
+      const attivo = document.activeElement && document.activeElement.id;
+      const cursore = attivo && bozze[attivo] !== undefined ? document.activeElement.selectionStart : null;
+
+      container.innerHTML = appState.sfide.map(sf => {
+        const aperta = sf.fase <= appState.round_aperto;
+        const cardClasses = [
+          "mission-card",
+          sf.inviata ? "is-submitted" : "",
+          !aperta ? "is-locked" : ""
+        ].filter(Boolean).join(" ");
+
+        const aiutiSbloccati = sf.aiuti || [];
+        const prossimoLivello = aiutiSbloccati.length + 1;
+        const costoProssimo = sf.costi_aiuto ? sf.costi_aiuto[prossimoLivello - 1] : 15;
+
+        let bodyHtml = "";
+        if (!aperta) {
+          bodyHtml = `
+            <div style="font-size:0.8rem; color:var(--text-muted); padding:6px 0;">
+              🔒 Fase ${sf.fase} non ancora aperta dalla regia.
+            </div>
+          `;
+        } else if (sf.inviata) {
+          bodyHtml = `
+            <div class="submitted-receipt">
+              Risposta definitiva acquisita dal server:<br>
+              <strong>${escapeHtml(sf.risposta_inviata)}</strong>
+              <div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">
+                Esito riservato fino al termine dell'evento. Nuovo capitolo del Dossier decifrato.
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="mission-format-hint">
+              Variante assegnata: <code>${escapeHtml(sf.codice_variante)}</code>
+              ${sf.formato_desc ? `· Formato atteso: <span>${escapeHtml(sf.formato_desc)}</span>` : ""}
+            </div>
+            <div class="mission-submit-row">
+              <input
+                id="ansInput_${sf.posizione}"
+                class="cyber-input"
+                type="text"
+                placeholder="Inserisci la risposta..."
+                autocomplete="off"
+                ${!giocoAttivo ? "disabled" : ""}
+              >
+              <button
+                type="button"
+                class="cyber-btn cyber-btn-primary"
+                ${!giocoAttivo ? "disabled" : ""}
+                onclick="preparaInvioRisposta(${sf.posizione})"
+              >
+                INVIA RISPOSTA
+              </button>
+            </div>
+          `;
+        }
+
+        // Box Aiuti Progressivi (disponibili solo se fase aperta e sfida non ancora inviata)
+        let aiutiHtml = "";
+        if (aperta && (!sf.inviata || aiutiSbloccati.length > 0)) {
+          const listaAiuti = aiutiSbloccati.map(a => `
+            <div class="hint-unlocked-item">
+              <div class="hint-unlocked-header">AIUTO LIV. ${a.livello} (-${a.costo} PT)</div>
+              <div>${escapeHtml(a.testo)}</div>
+            </div>
+          `).join("");
+
+          const btnAiuto = (!sf.inviata && prossimoLivello <= 3)
+            ? `<button
+                 type="button"
+                 class="cyber-btn cyber-btn-warn"
+                 style="padding:8px 12px; font-size:0.76rem; min-height:38px;"
+                 ${!giocoAttivo ? "disabled" : ""}
+                 onclick="preparaSbloccoAiuto(${sf.posizione}, ${prossimoLivello}, ${costoProssimo})"
+               >
+                 💡 SBLOCCA AIUTO ${prossimoLivello}/3 (-${costoProssimo} PT)
+               </button>`
+            : "";
+
+          if (listaAiuti || btnAiuto) {
+            aiutiHtml = `
+              <div class="hints-box">
+                ${listaAiuti}
+                ${btnAiuto}
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <article class="${cardClasses}">
+            <div class="mission-top-row">
+              <div class="mission-badges">
+                <span class="badge-step">STEP ${String(sf.posizione).padStart(2, "0")}</span>
+                <span class="badge-phase">FASE ${sf.fase}</span>
+                <span class="badge-variant">${escapeHtml(sf.codice_variante)}</span>
+              </div>
+              ${sf.inviata ? `<span class="badge-transmitted">✔ TRASMESSA</span>` : ""}
+            </div>
+            <h3 class="mission-title">${escapeHtml(sf.titolo)}</h3>
+            ${bodyHtml}
+            ${aiutiHtml}
+          </article>
+        `;
+      }).join("");
+
+      Object.keys(bozze).forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.disabled && !el.readOnly) el.value = bozze[id];
+      });
+      if (attivo && bozze[attivo] !== undefined) {
+        const el = document.getElementById(attivo);
+        if (el && !el.disabled) {
+          el.focus();
+          if (cursore !== null) { try { el.setSelectionRange(cursore, cursore); } catch (e) {} }
+        }
+      }
+    }
+
+    function renderDossierOmbra() {
+      const list = document.getElementById("dossierList");
+      list.innerHTML = appState.dossier.map(d => {
+        if (d.sbloccato) {
+          return `
+            <article class="dossier-card unlocked">
+              <div class="dossier-cap-tag">CAPITOLO ${String(d.capitolo).padStart(2, "0")} // DECIFRATO</div>
+              <h4 class="dossier-title">${escapeHtml(d.titolo)}</h4>
+              <p class="dossier-body">${escapeHtml(d.testo)}</p>
+            </article>
+          `;
+        }
+        return `
+          <article class="dossier-card">
+            <div class="dossier-cap-tag" style="color:var(--text-muted);">CAPITOLO ${String(d.capitolo).padStart(2, "0")} // CIFRATO</div>
+            <h4 class="dossier-title" style="color:var(--text-muted);">[ARCHIVIO BLOCCATO]</h4>
+            <p class="dossier-body">
+              <span class="dossier-redacted">CONTENUTO RISERVATO OMBRA — INVIA UNA RISPOSTA PER DECIFRARE</span>
+            </p>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderSezioneBonus() {
+      const giocoAttivo = appState.stato_gioco === "in_corso";
+      document.getElementById("bonusRemainingText").textContent = `${appState.bonus_rimasti} / 3`;
+      document.getElementById("bonusFlagInput").disabled = !giocoAttivo || appState.bonus_rimasti <= 0;
+      document.getElementById("bonusSubmitBtn").disabled = !giocoAttivo || appState.bonus_rimasti <= 0;
+
+      const hist = document.getElementById("bonusHistoryList");
+      if (!appState.bonus_storico || appState.bonus_storico.length === 0) {
+        hist.innerHTML = "";
+        return;
+      }
+      hist.innerHTML = appState.bonus_storico.map((flag, i) => `
+        <div class="submitted-receipt">
+          Flag Bonus #${i + 1} trasmessa: <strong>${escapeHtml(flag)}</strong>
+        </div>
+      `).join("");
+    }
+
+    /* ======================================================================
+       DOPPIA CONFERMA: INVIO RISPOSTA, BONUS E SBLOCCO AIUTO
+       ====================================================================== */
+    function preparaInvioRisposta(posizione) {
+      const sf = appState.sfide.find(s => s.posizione === posizione);
+      if (!sf) return;
+      const inputEl = document.getElementById(`ansInput_${posizione}`);
+      const norm = normalizzaRisposta(inputEl.value);
+      if (!norm) {
+        mostraToast("Inserisci una risposta valida prima di inviare.");
+        return;
+      }
+
+      if (sf.formato) {
+        const rx = new RegExp(sf.formato);
+        if (!rx.test(norm)) {
+          mostraToast("Formato risposta non valido. Controlla il suggerimento!");
+          return;
+        }
+      }
+
+      apriModaleConferma({
+        kicker: `// CONFERMA INVIO — STEP ${String(posizione).padStart(2, "0")} (${sf.codice_variante})`,
+        lead: "Stai per trasmettere questa risposta normalizzata:",
+        preview: norm,
+        warning: "ATTENZIONE: L'invio è UNICO e IRREVERSIBILE. Non potrai modificarlo né riceverai conferma immediata sulla correttezza.",
+        yesLabel: "CONFERMA E INVIA",
+        onConfirm: () => eseguiInvioRisposta(posizione, norm)
+      });
+    }
+
+    async function eseguiInvioRisposta(posizione, rispostaNorm) {
+      if (IS_DEMO_MODE) {
+        const sf = appState.sfide.find(s => s.posizione === posizione);
+        if (sf && !sf.inviata) {
+          sf.inviata = true;
+          sf.risposta_inviata = rispostaNorm;
+          const totInviate = appState.sfide.filter(s => s.inviata).length;
+          // Sblocca il capitolo corrispondente del Dossier OMBRA
+          const cap = appState.dossier.find(d => d.capitolo === totInviate);
+          const lore = DOSSIER_TESTI_DEMO.find(d => d.capitolo === totInviate);
+          if (cap && lore) {
+            cap.sbloccato = true;
+            cap.titolo = lore.titolo;
+            cap.testo = lore.testo;
+          }
+          mostraToast(`Risposta trasmessa! Decifrato Capitolo #${totInviate} del Dossier OMBRA.`);
+          renderTerminaleOperativo();
+        }
+        return;
+      }
+
+      try {
+        const resp = await apiCall({
+          action: "invia",
+          team: TEAM_ID,
+          token: TEAM_TOKEN,
+          device_id: CURRENT_DEVICE_ID,
+          pin_dispositivo: SAVED_DEVICE_PIN,
+          posizione: posizione,
+          risposta: rispostaNorm
+        });
+        if (resp.ok) {
+          mostraToast("Risposta acquisita! Nuovo capitolo Dossier decifrato.");
+          await sincronizzaConServer();
+        } else {
+          mostraToast("Invio rifiutato: " + (resp.error || "ERRORE"));
+        }
+      } catch (err) {
+        mostraToast("Errore di rete durante l'invio.");
+      }
+    }
+
+    function preparaInvioBonus() {
+      const inputEl = document.getElementById("bonusFlagInput");
+      const norm = normalizzaRisposta(inputEl.value);
+      if (!norm) {
+        mostraToast("Inserisci una flag bonus prima di inviare.");
+        return;
+      }
+      apriModaleConferma({
+        kicker: "// CONFERMA TRASMISSIONE FLAG BONUS",
+        lead: "Stai per consumare 1 dei tuoi tentativi bonus con la flag:",
+        preview: norm,
+        warning: "ATTENZIONE: Il tentativo verrà scalato definitivamente dal tuo contatore bonus.",
+        yesLabel: "TRASMETTI FLAG",
+        onConfirm: () => eseguiInvioBonus(norm)
+      });
+    }
+
+    async function eseguiInvioBonus(flagNorm) {
+      document.getElementById("bonusFlagInput").value = "";
+      if (IS_DEMO_MODE) {
+        if (appState.bonus_rimasti > 0) {
+          appState.bonus_inviati += 1;
+          appState.bonus_rimasti -= 1;
+          appState.bonus_storico.push(flagNorm);
+          mostraToast("Flag bonus registrata dal sistema!");
+          renderTerminaleOperativo();
+        }
+        return;
+      }
+
+      try {
+        const resp = await apiCall({
+          action: "invia",
+          team: TEAM_ID,
+          token: TEAM_TOKEN,
+          device_id: CURRENT_DEVICE_ID,
+          pin_dispositivo: SAVED_DEVICE_PIN,
+          posizione: "BONUS",
+          risposta: flagNorm
+        });
+        if (resp.ok) {
+          mostraToast("Flag bonus registrata!");
+          await sincronizzaConServer();
+        } else {
+          mostraToast("Errore invio bonus: " + (resp.error || "ERRORE"));
+        }
+      } catch (err) {
+        mostraToast("Errore di rete.");
+      }
+    }
+
+    function preparaSbloccoAiuto(posizione, livello, costo) {
+      apriModaleConferma({
+        kicker: `// SBLOCCO AIUTO LIVELLO ${livello}/3`,
+        lead: `Vuoi sbloccare l'aiuto di livello ${livello} per lo STEP ${String(posizione).padStart(2, "0")}?`,
+        preview: `COSTO: -${costo} PUNTI`,
+        warning: "La penalità verrà sottratta dal punteggio finale della squadra.",
+        yesLabel: "SBLOCCA AIUTO",
+        onConfirm: () => eseguiSbloccoAiuto(posizione)
+      });
+    }
+
+    async function eseguiSbloccoAiuto(posizione) {
+      if (IS_DEMO_MODE) {
+        const sf = appState.sfide.find(s => s.posizione === posizione);
+        if (sf && !sf.inviata) {
+          const liv = (sf.aiuti || []).length + 1;
+          if (liv <= 3) {
+            sf.aiuti.push({
+              livello: liv,
+              costo: sf.costi_aiuto[liv - 1],
+              testo: sf.testi_aiuto[liv - 1]
+            });
+            mostraToast(`Aiuto livello ${liv} sbloccato!`);
+            renderTerminaleOperativo();
+          }
+        }
+        return;
+      }
+
+      try {
+        const resp = await apiCall({
+          action: "aiuto",
+          team: TEAM_ID,
+          token: TEAM_TOKEN,
+          device_id: CURRENT_DEVICE_ID,
+          pin_dispositivo: SAVED_DEVICE_PIN,
+          posizione: posizione
+        });
+        if (resp.ok) {
+          mostraToast("Aiuto sbloccato!");
+          await sincronizzaConServer();
+        } else {
+          mostraToast("Impossibile sbloccare aiuto: " + (resp.error || "ERRORE"));
+        }
+      } catch (err) {
+        mostraToast("Errore di rete.");
+      }
+    }
+
+    function apriModaleConferma({ kicker, lead, preview, warning, yesLabel, onConfirm }) {
+      document.getElementById("confirmModalKicker").textContent = kicker;
+      document.getElementById("confirmModalLead").textContent = lead;
+      document.getElementById("confirmAnswerPreview").textContent = preview;
+      document.getElementById("confirmModalWarning").textContent = warning;
+      document.getElementById("confirmModalYesBtn").textContent = yesLabel;
+      pendingModalAction = onConfirm;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function chiudiModaleConferma() {
+      pendingModalAction = null;
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    document.getElementById("confirmModalYesBtn").addEventListener("click", () => {
+      const fn = pendingModalAction;
+      chiudiModaleConferma();
+      if (typeof fn === "function") fn();
+    });
+
+    function mostraToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add("hidden"), 3400);
+    }
+
+    /* ======================================================================
+       CONTROLLI BARRA SIMULAZIONE DEMO
+       ====================================================================== */
+    function demoSetStato(nuovoStato) {
+      // Se passiamo in gara senza aver confermato il nome, ne assegna uno demo
+      if (nuovoStato !== "attesa" && !appState.nome_confermato) {
+        const pin = String(Math.floor(1000 + Math.random() * 9000));
+        appState.squadra = "CyberMole_07";
+        appState.nome_confermato = true;
+        appState.owner_device_id = CURRENT_DEVICE_ID;
+        appState.dispositivo_autorizzato = true;
+        appState.pin_dispositivo = pin;
+        SAVED_DEVICE_PIN = pin;
+      }
+
+      if (nuovoStato === "in_corso") {
+        appState.fine_gioco = Date.now() + (appState.tempo_residuo_ms || 90 * 60 * 1000);
+      } else if (nuovoStato === "pausa" && appState.stato_gioco === "in_corso") {
+        appState.tempo_residuo_ms = Math.max(0, appState.fine_gioco - Date.now());
+      } else if (nuovoStato === "finita") {
+        appState.tempo_residuo_ms = 0;
+      }
+
+      appState.stato_gioco = nuovoStato;
+      document.querySelectorAll(".demo-chip[data-state]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.state === nuovoStato);
+      });
+      renderTutto();
+    }
+
+    function demoToggleDispositivo() {
+      if (!appState.nome_confermato) {
+        mostraToast("Conferma prima il nome squadra per testare il blocco 2° telefono!");
+        return;
+      }
+      appState.dispositivo_autorizzato = !appState.dispositivo_autorizzato;
+      const btn = document.getElementById("demoDeviceBtn");
+      btn.classList.toggle("active", !appState.dispositivo_autorizzato);
+      renderTutto();
+    }
+
+    function demoTriggerOmbra() {
+      appState.evento_ombra = {
+        testo: "INTERFERENZA OMBRA: I LOG DI RETE STANNO PER ESSERE SOVRASCRITTI!",
+        scade_ms: Date.now() + 8000
+      };
+      renderTutto();
+      setTimeout(() => renderTutto(), 8200);
+    }
+
+    init();
   </script>
 </body>
 </html>

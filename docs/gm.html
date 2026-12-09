@@ -4,21 +4,778 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HACK/IN/SCHOOL — Monitor Regia</title>
-  <link rel="stylesheet" href="assets/design-system.css">
-  <link rel="stylesheet" href="gm.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       ITS ACADEMY ICT PIEMONTE — HACK/IN/SCHOOL DESIGN SYSTEM & MONITOR REGIA
+       ========================================================================== */
+    :root {
+      --its-mint:    #49E2B2; /* Verde Menta Cyber */
+      --its-blue:    #1E7DD3; /* Blu Elettrico */
+      --its-magenta: #E82888; /* Magenta Glitch */
+      --its-black:   #000000; /* Nero profondo */
+      --its-warn:    #FFD166; /* Ambra */
+
+      --bg-panel:        rgba(7, 11, 18, 0.94);
+      --bg-panel-solid:  #070b12;
+      --bg-input:        #03060a;
+      --border-subtle:   rgba(127, 146, 176, 0.24);
+      --border-blue:     rgba(30, 125, 211, 0.45);
+      --border-mint:     rgba(73, 226, 178, 0.45);
+      --border-magenta:  rgba(232, 40, 136, 0.55);
+
+      --text-main:   #f4f7fb;
+      --text-muted:  #8296b5;
+      --text-dim:    #4f6280;
+
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background-color: var(--its-black);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(30, 125, 211, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 90%, rgba(232, 40, 136, 0.12), transparent 42%),
+        linear-gradient(rgba(73, 226, 178, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(73, 226, 178, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Scanline sottile stile DedSec */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* --- TITOLI GLITCH --- */
+    .glitch-title {
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #ffffff;
+      text-transform: uppercase;
+      text-shadow: 2px 0 var(--its-magenta), -2px 0 var(--its-mint);
+    }
+
+    /* --- BADGE STATO PARTITA --- */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      border: 1px solid currentColor;
+      border-radius: var(--radius-sm);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: itsPulseDot 1.6s infinite;
+    }
+
+    .status-attesa   { color: var(--its-blue);    background: rgba(30, 125, 211, 0.14); }
+    .status-in_corso { color: var(--its-mint);    background: rgba(73, 226, 178, 0.14); }
+    .status-pausa    { color: var(--its-warn);    background: rgba(255, 209, 102, 0.14); }
+    .status-finita   { color: var(--its-magenta); background: rgba(232, 40, 136, 0.16); }
+
+    /* --- TIMER HUD --- */
+    .timer-box {
+      background: var(--bg-input);
+      border: 1px solid var(--its-magenta);
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      box-shadow: inset 0 0 12px rgba(232, 40, 136, 0.22);
+    }
+
+    .timer-label {
+      font-size: 0.65rem;
+      color: var(--its-magenta);
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    .timer-value {
+      font-weight: 800;
+      font-size: 1.6rem;
+      color: #ffffff;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    /* --- PANNELLI & FORM --- */
+    .cyber-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-blue);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      position: relative;
+    }
+
+    .cyber-panel.accent-mint    { border-left: 4px solid var(--its-mint); }
+    .cyber-panel.accent-blue    { border-left: 4px solid var(--its-blue); }
+    .cyber-panel.accent-magenta { border-left: 4px solid var(--its-magenta); }
+
+    .cyber-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-blue);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cyber-input:focus {
+      border-color: var(--its-mint);
+      box-shadow: 0 0 0 2px rgba(73, 226, 178, 0.2);
+    }
+
+    .cyber-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s ease;
+      user-select: none;
+    }
+
+    .cyber-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .cyber-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .cyber-btn-primary {
+      background: var(--its-mint);
+      color: #000000;
+      border-color: var(--its-mint);
+    }
+
+    .cyber-btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0 14px rgba(73, 226, 178, 0.4);
+    }
+
+    .cyber-btn-secondary {
+      background: rgba(30, 125, 211, 0.16);
+      color: #ffffff;
+      border-color: var(--its-blue);
+    }
+
+    .cyber-btn-secondary:hover:not(:disabled) {
+      background: rgba(30, 125, 211, 0.28);
+    }
+
+    .cyber-btn-warn {
+      background: rgba(255, 209, 102, 0.12);
+      color: var(--its-warn);
+      border-color: var(--its-warn);
+    }
+
+    .cyber-btn-warn:hover:not(:disabled) {
+      background: rgba(255, 209, 102, 0.24);
+    }
+
+    .cyber-btn-magenta {
+      background: rgba(232, 40, 136, 0.2);
+      color: #ffffff;
+      border-color: var(--its-magenta);
+    }
+
+    .cyber-btn-magenta:hover:not(:disabled) {
+      background: rgba(232, 40, 136, 0.36);
+      box-shadow: 0 0 14px rgba(232, 40, 136, 0.35);
+    }
+
+    /* --- SCHERMATA LOGIN REGIA --- */
+    .gm-login-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .gm-login-card {
+      width: 100%;
+      max-width: 460px;
+      border-top: 4px solid var(--its-magenta);
+    }
+
+    .gm-login-kicker {
+      color: var(--its-mint);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .gm-login-title {
+      font-size: 1.65rem;
+      margin-bottom: 10px;
+    }
+
+    .gm-login-desc {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .demo-hint-box {
+      background: rgba(73, 226, 178, 0.08);
+      border: 1px dashed var(--border-mint);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      margin-bottom: 16px;
+    }
+
+    .demo-hint-box code {
+      color: var(--its-mint);
+      font-weight: 800;
+    }
+
+    .gm-login-error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: rgba(232, 40, 136, 0.16);
+      border: 1px solid var(--its-magenta);
+      border-radius: var(--radius-sm);
+      color: #ffffff;
+      font-size: 0.85rem;
+    }
+
+    /* --- HEADER REGIA --- */
+    .gm-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 24px;
+      background: rgba(4, 7, 13, 0.96);
+      border-bottom: 2px solid var(--border-blue);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .gm-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gm-brand-tag {
+      background: var(--its-blue);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      letter-spacing: 1px;
+    }
+
+    .gm-brand-title {
+      font-size: 1.4rem;
+    }
+
+    .gm-hud-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gm-stat-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      text-align: center;
+    }
+
+    .gm-stat-label {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .gm-stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--its-mint);
+    }
+
+    /* --- BARRA CONTROLLI REGIA --- */
+    .gm-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(10, 15, 26, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .gm-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gm-round-select {
+      background: var(--bg-input);
+      color: #ffffff;
+      border: 1px solid var(--its-blue);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+    }
+
+    /* --- AREA PRINCIPALE --- */
+    .gm-main {
+      flex: 1;
+      padding: 20px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* --- GRIGLIA COMPATTA SQUADRE --- */
+    .gm-teams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 12px;
+    }
+
+    .team-tile {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .team-tile.is-ready {
+      border-color: var(--border-mint);
+    }
+
+    .team-tile.is-complete {
+      border-color: var(--its-mint);
+      box-shadow: inset 0 0 16px rgba(73, 226, 178, 0.14);
+    }
+
+    .team-tile-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .team-avatar-wrap {
+      width: 38px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .team-avatar-wrap .pixel-avatar {
+      width: 100%;
+      height: 100%;
+    }
+
+    .team-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .team-id-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .team-ready-tag {
+      font-weight: 800;
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+
+    .team-ready-tag.ready {
+      color: var(--its-mint);
+      background: rgba(73, 226, 178, 0.15);
+    }
+
+    .team-ready-tag.waiting {
+      color: var(--its-warn);
+      background: rgba(255, 209, 102, 0.12);
+    }
+
+    .team-name {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .team-progress-count {
+      color: var(--its-mint);
+      font-weight: 800;
+    }
+
+    .team-progress-bar {
+      width: 100%;
+      height: 7px;
+      background: #0d1422;
+      border: 1px solid rgba(130, 150, 181, 0.25);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .team-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--its-blue), var(--its-mint));
+      transition: width 0.35s ease;
+    }
+
+    /* --- CONSOLE OMBRA --- */
+    .ombra-drawer {
+      border-top: 3px solid var(--its-magenta);
+    }
+
+    .ombra-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .ombra-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .ombra-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ombra-queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .ombra-queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .ombra-queue-item.shown {
+      opacity: 0.55;
+    }
+
+    .ombra-custom-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ombra-custom-row {
+      display: grid;
+      grid-template-columns: 1fr 90px auto;
+      gap: 8px;
+    }
+
+    /* --- CLASSIFICA FINALE & PODIO --- */
+    .finale-section {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .podium-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .podium-card {
+      text-align: center;
+      padding: 22px 16px;
+      border: 2px solid var(--its-blue);
+    }
+
+    .podium-card.rank-1 {
+      border-color: var(--its-mint);
+      box-shadow: 0 0 28px rgba(73, 226, 178, 0.25);
+    }
+
+    .podium-card.rank-3 {
+      border-color: var(--its-magenta);
+    }
+
+    .podium-rank {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--its-warn);
+      margin-bottom: 8px;
+    }
+
+    .podium-avatar {
+      width: 68px;
+      height: 64px;
+      margin: 0 auto 10px;
+    }
+
+    .podium-avatar .pixel-avatar {
+      width: 100%;
+      height: 100%;
+    }
+
+    .podium-name {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .podium-score {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--its-mint);
+      margin-top: 6px;
+    }
+
+    .finale-tables-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 1024px) {
+      .finale-tables-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .gm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    .gm-table th,
+    .gm-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+    }
+
+    .gm-table th {
+      color: var(--its-mint);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* --- MODALE CONFERMA CUSTOM (no window.confirm/alert) --- */
+    .confirm-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2500;
+    }
+
+    .confirm-modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-panel-solid);
+      border: 2px solid var(--its-magenta);
+      border-radius: var(--radius-md);
+      box-shadow: 0 0 32px rgba(232, 40, 136, 0.35);
+      padding: 22px;
+    }
+
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* --- OVERLAY HACKERAGGIO OMBRA --- */
+    .ombra-hijack-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 0, 10, 0.94);
+      border: 4px solid var(--its-magenta);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      z-index: 3000;
+      animation: itsOmbraGlitch 0.35s infinite alternate;
+    }
+
+    .ombra-hijack-kicker {
+      color: var(--its-magenta);
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      margin-bottom: 16px;
+    }
+
+    .ombra-hijack-text {
+      max-width: 900px;
+      font-size: clamp(1.4rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.35;
+      text-shadow: 2px 0 var(--its-magenta), -2px 0 var(--its-mint);
+    }
+
+    @keyframes itsPulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    @keyframes itsBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.15); }
+    }
+
+    @keyframes itsOmbraGlitch {
+      0%   { box-shadow: inset 0 0 40px rgba(232, 40, 136, 0.45); }
+      100% { box-shadow: inset 0 0 70px rgba(73, 226, 178, 0.35); }
+    }
+
+    .avatar-blink .avatar-eyes {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: itsBlink 4.2s infinite;
+    }
+  </style>
 </head>
-<body class="gm-body">
+<body>
 
   <!-- =====================================================================
-       1. SCHERMATA LOGIN REGIA (PIN -> SESSIONE)
+       1. SCHERMATA LOGIN REGIA
        ===================================================================== -->
   <main id="loginScreen" class="gm-login-screen">
     <div class="cyber-panel gm-login-card">
       <div class="gm-login-kicker">ITS ACADEMY ICT PIEMONTE // REGIA</div>
       <h1 class="glitch-title gm-login-title">HACK/IN/SCHOOL</h1>
       <p class="gm-login-desc">
-        Inserisci il PIN Game Master per sbloccare il monitor proiezione e i comandi dell'evento.
+        Console proiezione auditorium e controllo partita in tempo reale.
       </p>
+      <div class="demo-hint-box">
+        Inserisci il <strong>PIN REGIA</strong> per collegarti alla partita reale.
+        Per provare l'interfaccia senza toccare la partita usa la <strong>modalità demo</strong>.
+      </div>
       <form id="loginForm">
         <input
           id="pinInput"
@@ -31,6 +788,9 @@
         >
         <button id="loginBtn" type="submit" class="cyber-btn cyber-btn-primary" style="width:100%; margin-top:12px;">
           ACCEDI ALLA REGIA
+        </button>
+        <button type="button" class="cyber-btn cyber-btn-secondary" style="width:100%; margin-top:8px;" onclick="entraModalitaDemo()">
+          ⚡ ENTRA IN MODALITÀ DEMO LIVE
         </button>
       </form>
       <div id="loginError" class="gm-login-error hidden"></div>
@@ -56,13 +816,13 @@
       <div class="gm-hud-cluster">
         <div class="gm-stat-pill">
           <span class="gm-stat-label">Squadre Pronte</span>
-          <span id="readyCounter" class="gm-stat-val">0 / 0</span>
+          <span id="readyCounter" class="gm-stat-val">0 / 24</span>
         </div>
         <div class="gm-stat-pill">
           <span class="gm-stat-label">Round Aperto</span>
           <span id="roundHud" class="gm-stat-val">5 / 5</span>
         </div>
-        <div class="timer-box gm-timer">
+        <div class="timer-box">
           <div class="timer-label">TEMPO RESIDUO</div>
           <div id="timerDisplay" class="timer-value">90:00</div>
         </div>
@@ -81,7 +841,7 @@
         <button id="btnResume" class="cyber-btn cyber-btn-primary hidden" onclick="inviaComando('resume')">
           ▶ RIPRENDI
         </button>
-        <button id="btnStop" class="cyber-btn cyber-btn-magenta" onclick="confermaComando('stop', 'Terminare subito la partita per tutte le squadre?')">
+        <button id="btnStop" class="cyber-btn cyber-btn-magenta" onclick="apriConferma('Terminare subito la partita per tutte le squadre?', () => inviaComando('stop'))">
           ⏹ TERMINA ORA
         </button>
       </div>
@@ -100,15 +860,15 @@
           👁 CONSOLE OMBRA
         </button>
 
-        <button id="btnRivela" class="cyber-btn cyber-btn-primary" onclick="confermaComando('rivela', 'Rivelare la classifica ufficiale e i punteggi finali sul monitor?')">
+        <button id="btnRivela" class="cyber-btn cyber-btn-primary" onclick="apriConferma('Rivelare la classifica ufficiale e i punteggi finali sul monitor proiettato?', () => inviaComando('rivela'))">
           🏆 RIVELA CLASSIFICA
         </button>
 
-        <button class="cyber-btn cyber-btn-warn" onclick="confermaReset()">
+        <button class="cyber-btn cyber-btn-warn" onclick="apriConferma('Azzerare tutte le risposte, i punteggi e i nomi squadra per una nuova partita?', () => setTimeout(() => apriConferma('ULTIMA CONFERMA: il RESET cancella tutto e non si può annullare. Procedere?', () => inviaComando('reset')), 150))">
           ↺ RESET
         </button>
 
-        <button class="cyber-btn cyber-btn-secondary" onclick="esciRegia()" title="Blocca console regia">
+        <button class="cyber-btn cyber-btn-secondary" onclick="esciRegia()">
           ESCI
         </button>
       </div>
@@ -117,7 +877,7 @@
     <!-- AREA PRINCIPALE -->
     <main class="gm-main">
 
-      <!-- CONSOLE OMBRA (Richiamabile da regia) -->
+      <!-- CONSOLE OMBRA -->
       <section id="ombraConsole" class="cyber-panel ombra-drawer hidden">
         <div class="ombra-drawer-head">
           <h2 style="font-size:1.05rem; color:var(--its-magenta);">
@@ -140,14 +900,14 @@
             <div style="font-size:0.78rem; color:var(--text-muted);">
               MESSAGGIO ISTANTANEO PERSONALIZZATO
             </div>
-            <input id="ombraCustomText" class="cyber-input" type="text" placeholder="Es. Attenzione agenti: manca 1 minuto al blackout...">
+            <input id="ombraCustomText" class="cyber-input" type="text" placeholder="Es. Attenzione agenti: manca 1 minuto al blackout dei server...">
             <div class="ombra-custom-row">
               <select id="ombraCustomType" class="gm-round-select">
                 <option value="provocazione">Provocazione</option>
                 <option value="indizio">Indizio</option>
                 <option value="urgenza">Urgenza</option>
               </select>
-              <input id="ombraCustomDuration" class="cyber-input" type="number" min="5" max="90" value="20" title="Durata in secondi">
+              <input id="ombraCustomDuration" class="cyber-input" type="number" min="4" max="60" value="8" title="Durata in secondi">
               <button class="cyber-btn cyber-btn-magenta" onclick="lanciaOmbraCustom()">
                 TRASMETTI
               </button>
@@ -161,7 +921,7 @@
         <div id="teamsGrid" class="gm-teams-grid"></div>
       </section>
 
-      <!-- VISTA FINALE: PODIO & CLASSIFICA (Solo dopo RIVELA CLASSIFICA) -->
+      <!-- VISTA FINALE: PODIO & CLASSIFICA -->
       <section id="finaleSection" class="finale-section hidden">
         <div id="podiumGrid" class="podium-grid"></div>
 
@@ -206,27 +966,43 @@
     </main>
   </div>
 
-  <!-- OVERLAY HACKERAGGIO OMBRA A TUTTO SCHERMO -->
-  <div id="ombraOverlay" class="ombra-hijack-overlay hidden">
-    <div id="ombraOverlayKicker" class="ombra-hijack-kicker">// INTERFERENZA SEGNALE — OMBRA //</div>
-    <div id="ombraOverlayText" class="ombra-hijack-text"></div>
+  <!-- MODALE CONFERMA AZIONI CRITICHE -->
+  <div id="confirmModal" class="confirm-modal-backdrop hidden">
+    <div class="confirm-modal-box">
+      <div style="color:var(--its-magenta); font-size:0.78rem; font-weight:800; letter-spacing:1.4px; margin-bottom:8px;">
+        // CONFERMA COMANDO REGIA
+      </div>
+      <p id="confirmModalText" style="font-size:0.95rem; color:#ffffff; line-height:1.5;"></p>
+      <div class="confirm-actions">
+        <button class="cyber-btn cyber-btn-secondary" onclick="chiudiConferma()">ANNULLA</button>
+        <button id="confirmModalYes" class="cyber-btn cyber-btn-magenta">CONFERMA</button>
+      </div>
+    </div>
   </div>
 
-  <script src="assets/mascotte.js"></script>
-  <script>
-    // INSERISCI QUI L'URL /exec DELLA TUA WEB APP GOOGLE APPS SCRIPT
-    const API_URL = "https://script.google.com/macros/s/AKfycbw1bAjVXi-2t1QbIhwDXx1r7Wzk-auF1ojZQzsGA4o8NqoMjq3vMVRUQ8TaFYVz8gMqAQ/exec";
+  <!-- OVERLAY HACKERAGGIO OMBRA A TUTTO SCHERMO -->
+  <div id="ombraOverlay" class="ombra-hijack-overlay hidden" onclick="chiudiOverlayOmbra()">
+    <div id="ombraOverlayKicker" class="ombra-hijack-kicker">// INTERFERENZA SEGNALE — OMBRA //</div>
+    <div id="ombraOverlayText" class="ombra-hijack-text"></div>
+    <div style="margin-top:24px; font-size:0.75rem; color:var(--text-muted);">
+      (Clicca ovunque per chiudere prima)
+    </div>
+  </div>
 
+  <script src="assets/config.js"></script>
+  <script>
+    /* ======================================================================
+       COLLEGAMENTO AL SERVER (URL in assets/config.js, PIN solo sul server)
+       ====================================================================== */
+    const API_URL = (window.CONFIG && window.CONFIG.API_URL) || "";
     const SESSION_KEY = "his_admin_session";
     let sessioneAdmin = sessionStorage.getItem(SESSION_KEY) || "";
+    let MODALITA = "demo";            // "demo" (simulata) oppure "live" (partita reale)
     let ultimoStatoLive = null;
     let finaleCaricata = false;
     let pollInterval = null;
-    let timerInterval = null;
+    let overlayChiusoScade = 0;       // evento OMBRA chiuso a mano dalla regia
 
-    /* ======================================================================
-       CHIAMATE API POST (text/plain per evitare preflight CORS su Apps Script)
-       ====================================================================== */
     async function apiCall(payload) {
       const res = await fetch(API_URL, {
         method: "POST",
@@ -236,23 +1012,168 @@
       return res.json();
     }
 
+    function datiCorrenti() {
+      return MODALITA === "live" ? ultimoStatoLive : statoSimulato;
+    }
+
     /* ======================================================================
-       LOGIN / LOGOUT REGIA
+       GENERATORI MASCOTTE PIXEL-ART & UTILITY (mascotte.js integrato)
+       ====================================================================== */
+    const TEAM_COLORS = [
+      "#49E2B2", "#1E7DD3", "#E82888", "#00F5D4",
+      "#FF9E00", "#9D4EDD", "#80ED99", "#4CC9F0",
+      "#FF5D8F", "#FFD166", "#3A86FF", "#2EC4B6"
+    ];
+
+    function getTeamColor(teamId) {
+      const id = Math.max(1, Number(teamId) || 1);
+      return TEAM_COLORS[(id - 1) % TEAM_COLORS.length];
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildTeamAvatarSVG(teamId, mainColor) {
+      const id = Number(teamId) || 1;
+      const color = mainColor || getTeamColor(id);
+      const hatType = id % 10;
+      const eyeType = Math.floor(id / 10) % 3;
+      const legType = id % 2;
+      const accentColor = TEAM_COLORS[(id * 5 + 3) % TEAM_COLORS.length];
+
+      const hats = [
+        "",
+        `<rect x="6" y="0" width="3" height="2" fill="${accentColor}"/><rect x="7" y="2" width="1" height="2" fill="#fff"/>`,
+        `<rect x="3" y="1" width="2" height="3" fill="${accentColor}"/><rect x="10" y="1" width="2" height="3" fill="${accentColor}"/>`,
+        `<rect x="4" y="1" width="7" height="2" fill="#ffd166"/><rect x="4" y="0" width="1" height="1" fill="#ffd166"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/><rect x="10" y="0" width="1" height="1" fill="#ffd166"/>`,
+        `<rect x="3" y="2" width="10" height="2" fill="${accentColor}"/><rect x="4" y="1" width="6" height="1" fill="${accentColor}"/>`,
+        `<rect x="6" y="0" width="3" height="4" fill="${accentColor}"/>`,
+        `<rect x="2" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="3" y="3" width="1" height="1" fill="#ff5d8f"/><rect x="11" y="1" width="2" height="2" fill="#ff5d8f"/><rect x="11" y="3" width="1" height="1" fill="#ff5d8f"/>`,
+        `<rect x="3" y="2" width="9" height="1" fill="#fff"/><rect x="5" y="0" width="5" height="2" fill="#fff"/>`,
+        `<rect x="4" y="2" width="7" height="2" fill="${accentColor}"/><rect x="2" y="3" width="2" height="3" fill="#fff"/><rect x="11" y="3" width="2" height="3" fill="#fff"/>`,
+        `<rect x="5" y="1" width="5" height="3" fill="${accentColor}"/><rect x="7" y="0" width="1" height="1" fill="#ffd166"/>`
+      ];
+
+      const eyes = [
+        `<rect x="4" y="6" width="2" height="3" fill="#000"/><rect x="9" y="6" width="2" height="3" fill="#000"/>`,
+        `<rect x="3" y="6" width="9" height="2" fill="#000"/><rect x="4" y="6" width="3" height="1" fill="#fff"/><rect x="9" y="6" width="2" height="1" fill="#fff"/>`,
+        `<rect x="4" y="6" width="2" height="2" fill="#000"/><rect x="9" y="7" width="2" height="2" fill="#000"/>`
+      ];
+
+      const legs = legType === 0
+        ? `<rect x="4" y="12" width="2" height="2" fill="${color}"/><rect x="9" y="12" width="2" height="2" fill="${color}"/>`
+        : `<rect x="3" y="12" width="2" height="2" fill="${color}"/><rect x="6" y="12" width="3" height="2" fill="${color}"/><rect x="10" y="12" width="2" height="2" fill="${color}"/>`;
+
+      return `
+        <svg class="pixel-avatar" viewBox="0 0 15 14" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          ${hats[hatType]}
+          <rect x="2" y="4" width="11" height="8" fill="${color}"/>
+          <g class="avatar-arms">
+            <rect x="0" y="6" width="2" height="4" fill="${color}"/>
+            <rect x="13" y="6" width="2" height="4" fill="${color}"/>
+          </g>
+          <g class="avatar-eyes">
+            ${eyes[eyeType]}
+          </g>
+          ${legs}
+        </svg>
+      `;
+    }
+
+    /* ======================================================================
+       STATO SIMULATO COMPLETO (24 SQUADRE + EVENTI OMBRA + CLASSIFICA)
+       ====================================================================== */
+    const NOMI_DEMO = [
+      "ZeroDay Torino", "ByteBusters", "NullPointer", "CyberMole",
+      "RootAccess", "GhostPacket", "DedSec_PIE", "KernelPanic",
+      "BitBandits", "SubalpinaSec", "CipherPunks", "HexHunters",
+      "PingOfDeath", "ShadowProxy", "LogicBomb", "SudoSquad",
+      "DarkFiber", "PacketSniffers", "MalwareMakers", "TraceRoute",
+      "BruteForce_01", "NeonPhish", "StackOverflow", "MainframeX"
+    ];
+
+    function creaSquadreIniziali() {
+      return NOMI_DEMO.map((nome, idx) => {
+        const team = idx + 1;
+        const pronta = idx < 21; // 21 su 24 già registrate in partenza
+        const inviate = pronta ? Math.min(10, Math.floor((idx * 7) % 11)) : 0;
+        const giuste = Math.max(0, inviate - (idx % 3 === 0 ? 1 : 0));
+        const bonus = idx % 4 === 0 ? 1 : 0;
+        const punti = giuste * 100 + bonus * 75 - (idx % 5) * 15;
+        return {
+          team,
+          nome: pronta ? nome : `Squadra #${team}`,
+          pronta,
+          inviate,
+          giuste,
+          bonus,
+          punti: Math.max(0, punti)
+        };
+      });
+    }
+
+    let statoSimulato = {
+      stato_gioco: "attesa",
+      round_aperto: 5,
+      fine_gioco: 0,
+      tempo_residuo_ms: 90 * 60 * 1000,
+      totale_step: 10,
+      rivela: false,
+      squadre: creaSquadreIniziali(),
+      evento_ombra: null,
+      coda_ombra: [
+        { id: "OMB-01", tipo: "provocazione", testo: "PENSATE DAVVERO CHE LE MIE TRACCE SIANO COSÌ FACILI DA SEGUIRE?", durata_s: 7, stato: "in coda" },
+        { id: "OMB-02", tipo: "indizio", testo: "ATTENZIONE: NELLA FASE 3 I LOG NASCONDONO UN INDIRIZZO IP DI BACKUP.", durata_s: 8, stato: "in coda" },
+        { id: "OMB-03", tipo: "urgenza", testo: "IL FIREWALL STA PER CHIUDERSI. COMPLETATE GLI ULTIMI INVII!", durata_s: 7, stato: "in coda" }
+      ]
+    };
+
+    const RIEPILOGO_SFIDE_DEMO = [
+      { sfida_id: "S01", fase: 1, titolo: "Profilo Social Violato", assegnate: 18, giuste: 16 },
+      { sfida_id: "S02", fase: 1, titolo: "Metadati Foto Rubata", assegnate: 18, giuste: 14 },
+      { sfida_id: "S06", fase: 2, titolo: "Phishing Bancario", assegnate: 18, giuste: 15 },
+      { sfida_id: "S11", fase: 3, titolo: "Password negli Indizi", assegnate: 18, giuste: 13 },
+      { sfida_id: "S16", fase: 4, titolo: "Cifrario di Cesare", assegnate: 18, giuste: 12 },
+      { sfida_id: "S21", fase: 5, titolo: "Sabotaggio Log Server", assegnate: 18, giuste: 9 }
+    ];
+
+    let timerInterval = null;
+    let simProgressInterval = null;
+    let pendingConfirmCallback = null;
+
+    /* ======================================================================
+       LOGIN & AVVIO MONITOR DEMO
        ====================================================================== */
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const pin = document.getElementById("pinInput").value.trim();
-      const btn = document.getElementById("loginBtn");
       const errBox = document.getElementById("loginError");
+      const btn = document.getElementById("loginBtn");
+      if (!pin) {
+        errBox.textContent = "Inserisci un PIN numerico.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      if (!API_URL) {
+        errBox.textContent = "Server non configurato (assets/config.js). Usa la modalità demo.";
+        errBox.classList.remove("hidden");
+        return;
+      }
       errBox.classList.add("hidden");
       btn.disabled = true;
-
       try {
         const resp = await apiCall({ action: "login", pin });
         if (resp.ok && resp.data && resp.data.sessione) {
           sessioneAdmin = resp.data.sessione;
           sessionStorage.setItem(SESSION_KEY, sessioneAdmin);
-          avviaMonitor();
+          document.getElementById("pinInput").value = "";
+          avviaMonitorLive();
         } else {
           errBox.textContent = resp.error === "BLOCCATO"
             ? "Troppi tentativi errati. Accesso regia bloccato per 10 minuti."
@@ -267,29 +1188,18 @@
       }
     });
 
-    function esciRegia() {
-      sessionStorage.removeItem(SESSION_KEY);
-      sessioneAdmin = "";
-      clearInterval(pollInterval);
-      clearInterval(timerInterval);
-      document.getElementById("regiaApp").classList.add("hidden");
-      document.getElementById("loginScreen").classList.remove("hidden");
-      document.getElementById("pinInput").value = "";
-    }
-
-    function avviaMonitor() {
+    function avviaMonitorLive() {
+      MODALITA = "live";
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("regiaApp").classList.remove("hidden");
-      aggiornaLive();
-      clearInterval(pollInterval);
       clearInterval(timerInterval);
-      pollInterval = setInterval(aggiornaLive, 4000);
-      timerInterval = setInterval(aggiornaTimerLocale, 500);
+      clearInterval(simProgressInterval);
+      clearInterval(pollInterval);
+      aggiornaLive();
+      pollInterval = setInterval(aggiornaLive, (window.CONFIG && window.CONFIG.POLL_LIVE_MS) || 4000);
+      timerInterval = setInterval(aggiornaTimerLocale, 250);
     }
 
-    /* ======================================================================
-       POLLING LIVE & RENDER HUD
-       ====================================================================== */
     async function aggiornaLive() {
       if (!sessioneAdmin) return;
       try {
@@ -299,17 +1209,207 @@
           return;
         }
         ultimoStatoLive = resp.data;
-        renderRegia(resp.data);
+        renderRegia();
       } catch (err) {
         console.warn("Polling live momentaneamente non riuscito:", err);
       }
     }
 
-    function renderRegia(data) {
-      // Badge stato
+    async function caricaClassificaFinale() {
+      const resp = await apiCall({ action: "finale", sessione: sessioneAdmin });
+      if (!resp.ok || !resp.data) return;
+      finaleCaricata = true;
+      const classifica = (resp.data.classifica || []).map(r => ({ ...r, team: r.team_id }));
+      disegnaFinale(classifica, resp.data.riepilogo_sfide || []);
+    }
+
+    function entraModalitaDemo() {
+      MODALITA = "demo";
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("regiaApp").classList.remove("hidden");
+      renderRegia();
+      clearInterval(timerInterval);
+      clearInterval(simProgressInterval);
+      timerInterval = setInterval(aggiornaTimerLocale, 250);
+      // Simula invii live quando la gara è in corso
+      simProgressInterval = setInterval(() => {
+        if (statoSimulato.stato_gioco === "in_corso") {
+          const attive = statoSimulato.squadre.filter(s => s.pronta && s.inviate < 10);
+          if (attive.length > 0) {
+            const pick = attive[Math.floor(Math.random() * attive.length)];
+            pick.inviate += 1;
+            if (Math.random() > 0.2) {
+              pick.giuste += 1;
+              pick.punti += 100;
+            }
+            renderRegia();
+          }
+        }
+      }, 3200);
+    }
+
+    function esciRegia() {
+      clearInterval(timerInterval);
+      clearInterval(simProgressInterval);
+      clearInterval(pollInterval);
+      sessionStorage.removeItem(SESSION_KEY);
+      sessioneAdmin = "";
+      ultimoStatoLive = null;
+      finaleCaricata = false;
+      document.getElementById("regiaApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+    }
+
+    /* ======================================================================
+       MODALE CONFERMA
+       ====================================================================== */
+    function apriConferma(messaggio, onConfirm) {
+      document.getElementById("confirmModalText").textContent = messaggio;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function chiudiConferma() {
+      pendingConfirmCallback = null;
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    document.getElementById("confirmModalYes").addEventListener("click", () => {
+      const fn = pendingConfirmCallback;
+      chiudiConferma();
+      if (typeof fn === "function") fn();
+    });
+
+    /* ======================================================================
+       COMANDI REGIA & RENDER HUD
+       ====================================================================== */
+    async function inviaComando(comando, parametro = null) {
+      if (MODALITA === "live") {
+        if (!sessioneAdmin) return;
+        try {
+          const resp = await apiCall({ action: "admin", sessione: sessioneAdmin, comando, parametro });
+          if (resp.ok) {
+            if (comando === "reset" || comando === "rivela") finaleCaricata = false;
+            await aggiornaLive();
+          } else {
+            alert("Comando regia non eseguito: " + (resp.error || "ERRORE_INTERNO"));
+          }
+        } catch (err) {
+          alert("Errore di connessione: comando non inviato. Riprova.");
+        }
+        return;
+      }
+      switch (comando) {
+        case "start":
+          statoSimulato.stato_gioco = "in_corso";
+          statoSimulato.fine_gioco = Date.now() + (statoSimulato.tempo_residuo_ms || 90 * 60 * 1000);
+          statoSimulato.rivela = false;
+          break;
+        case "pause":
+          if (statoSimulato.stato_gioco === "in_corso") {
+            statoSimulato.tempo_residuo_ms = Math.max(0, statoSimulato.fine_gioco - Date.now());
+            statoSimulato.stato_gioco = "pausa";
+          }
+          break;
+        case "resume":
+          if (statoSimulato.stato_gioco === "pausa") {
+            statoSimulato.fine_gioco = Date.now() + statoSimulato.tempo_residuo_ms;
+            statoSimulato.stato_gioco = "in_corso";
+          }
+          break;
+        case "stop":
+          statoSimulato.stato_gioco = "finita";
+          statoSimulato.tempo_residuo_ms = 0;
+          break;
+        case "round":
+          statoSimulato.round_aperto = Number(parametro) || 5;
+          break;
+        case "ombra":
+          if (parametro && parametro.id) {
+            const ev = statoSimulato.coda_ombra.find(x => x.id === parametro.id);
+            if (ev) {
+              ev.stato = "mostrato";
+              attivaOverlayOmbra(ev.tipo, ev.testo, ev.durata_s);
+            }
+          } else if (parametro && parametro.testo) {
+            attivaOverlayOmbra(parametro.tipo || "provocazione", parametro.testo, parametro.durata_s || 7);
+          }
+          break;
+        case "rivela":
+          statoSimulato.stato_gioco = "finita";
+          statoSimulato.rivela = true;
+          break;
+        case "reset":
+          statoSimulato.stato_gioco = "attesa";
+          statoSimulato.round_aperto = 5;
+          statoSimulato.fine_gioco = 0;
+          statoSimulato.tempo_residuo_ms = 90 * 60 * 1000;
+          statoSimulato.rivela = false;
+          statoSimulato.squadre = creaSquadreIniziali();
+          statoSimulato.coda_ombra.forEach(e => e.stato = "in coda");
+          break;
+      }
+      renderRegia();
+    }
+
+    function cambiaRound(val) {
+      inviaComando("round", Number(val));
+    }
+
+    function toggleOmbraConsole() {
+      document.getElementById("ombraConsole").classList.toggle("hidden");
+    }
+
+    function lanciaOmbraId(id) {
+      inviaComando("ombra", { id });
+    }
+
+    function lanciaOmbraCustom() {
+      const testo = document.getElementById("ombraCustomText").value.trim();
+      const tipo = document.getElementById("ombraCustomType").value;
+      const durata_s = Number(document.getElementById("ombraCustomDuration").value) || 7;
+      if (!testo) return;
+      inviaComando("ombra", { testo, tipo, durata_s });
+      document.getElementById("ombraCustomText").value = "";
+    }
+
+    function attivaOverlayOmbra(tipo, testo, durataS) {
+      statoSimulato.evento_ombra = {
+        tipo,
+        testo,
+        scade_ms: Date.now() + durataS * 1000
+      };
+      renderOmbraOverlay();
+    }
+
+    function chiudiOverlayOmbra() {
+      const ev = datiCorrenti() && datiCorrenti().evento_ombra;
+      if (ev) overlayChiusoScade = Number(ev.scade_ms) || 0;
+      if (MODALITA === "demo") statoSimulato.evento_ombra = null;
+      document.getElementById("ombraOverlay").classList.add("hidden");
+    }
+
+    function renderOmbraOverlay() {
+      const overlay = document.getElementById("ombraOverlay");
+      const dati = datiCorrenti();
+      const ev = dati && dati.evento_ombra;
+      if (!ev || Date.now() > Number(ev.scade_ms) || Number(ev.scade_ms) === overlayChiusoScade) {
+        overlay.classList.add("hidden");
+        return;
+      }
+      document.getElementById("ombraOverlayKicker").textContent =
+        `// INTERFERENZA SEGNALE — OMBRA [${String(ev.tipo || "ALLERTA").toUpperCase()}] //`;
+      document.getElementById("ombraOverlayText").textContent = ev.testo;
+      overlay.classList.remove("hidden");
+    }
+
+    function renderRegia() {
+      const data = datiCorrenti();
+      if (!data) return;
       const badge = document.getElementById("statusBadge");
       const statusText = document.getElementById("statusText");
       badge.className = "status-badge status-" + data.stato_gioco;
+
       const labels = {
         attesa: "IN ATTESA SQUADRE",
         in_corso: "GARA IN CORSO",
@@ -318,51 +1418,56 @@
       };
       statusText.textContent = labels[data.stato_gioco] || data.stato_gioco;
 
-      // Contatori HUD
-      document.getElementById("readyCounter").textContent = `${data.squadre_pronte} / ${data.squadre_totali}`;
+      const squadre = data.squadre || [];
+      const pronte = data.squadre_pronte ?? squadre.filter(s => s.pronta).length;
+      const totali = data.squadre_totali ?? squadre.length;
+      document.getElementById("readyCounter").textContent = `${pronte} / ${totali}`;
       document.getElementById("roundHud").textContent = `${data.round_aperto} / 5`;
       document.getElementById("roundSelect").value = String(data.round_aperto);
 
-      // Visibilità pulsanti comando in base allo stato
       document.getElementById("btnStart").disabled = (data.stato_gioco === "in_corso");
       document.getElementById("btnPause").classList.toggle("hidden", data.stato_gioco !== "in_corso");
       document.getElementById("btnResume").classList.toggle("hidden", data.stato_gioco !== "pausa");
       document.getElementById("btnStop").disabled = (data.stato_gioco === "finita" || data.stato_gioco === "attesa");
 
-      // Coda eventi OMBRA & Overlay
       renderOmbraQueue(data.coda_ombra || []);
-      renderOmbraOverlay(data.evento_ombra);
+      renderOmbraOverlay();
 
-      // Switch tra griglia live e classifica finale rivelata
       if (data.rivela) {
         document.getElementById("liveSection").classList.add("hidden");
         document.getElementById("finaleSection").classList.remove("hidden");
-        if (!finaleCaricata) {
-          caricaClassificaFinale();
+        if (MODALITA === "live") {
+          if (!finaleCaricata) caricaClassificaFinale();
+        } else {
+          renderClassificaFinale();
         }
       } else {
         finaleCaricata = false;
         document.getElementById("finaleSection").classList.add("hidden");
         document.getElementById("liveSection").classList.remove("hidden");
-        renderGrigliaSquadre(data.squadre || [], data.totale_step || 10);
+        renderGrigliaSquadre(squadre, data.totale_step || 10);
       }
 
       aggiornaTimerLocale();
     }
 
     function aggiornaTimerLocale() {
-      if (!ultimoStatoLive) return;
+      renderOmbraOverlay();
+      const dati = datiCorrenti();
+      if (!dati) return;
       const el = document.getElementById("timerDisplay");
       let ms = 0;
 
-      if (ultimoStatoLive.stato_gioco === "attesa") {
-        ms = 90 * 60 * 1000;
-      } else if (ultimoStatoLive.stato_gioco === "pausa") {
-        ms = Number(ultimoStatoLive.tempo_residuo_ms) || 0;
-      } else if (ultimoStatoLive.stato_gioco === "in_corso" && ultimoStatoLive.fine_gioco > 0) {
-        ms = Math.max(0, Number(ultimoStatoLive.fine_gioco) - Date.now());
-      } else {
-        ms = 0;
+      if (dati.stato_gioco === "attesa") {
+        ms = Number(dati.durata_ms) || 90 * 60 * 1000;
+      } else if (dati.stato_gioco === "pausa") {
+        ms = Number(dati.tempo_residuo_ms) || 0;
+      } else if (dati.stato_gioco === "in_corso" && Number(dati.fine_gioco) > 0) {
+        ms = Math.max(0, Number(dati.fine_gioco) - Date.now());
+        if (ms === 0 && MODALITA === "demo") {
+          statoSimulato.stato_gioco = "finita";
+          renderRegia();
+        }
       }
 
       const totSec = Math.ceil(ms / 1000);
@@ -372,8 +1477,9 @@
     }
 
     function renderGrigliaSquadre(squadre, totaleStep) {
+      const ordinata = [...squadre].sort((a, b) => (b.inviate - a.inviate) || (a.team - b.team));
       const grid = document.getElementById("teamsGrid");
-      grid.innerHTML = squadre.map(sq => {
+      grid.innerHTML = ordinata.map(sq => {
         const pct = Math.min(100, Math.round((sq.inviate / totaleStep) * 100));
         const avatar = buildTeamAvatarSVG(sq.team, getTeamColor(sq.team));
         const tileClass = [
@@ -408,53 +1514,10 @@
       }).join("");
     }
 
-    /* ======================================================================
-       COMANDI ADMIN & CONSOLE OMBRA
-       ====================================================================== */
-    async function inviaComando(comando, parametro = null) {
-      if (!sessioneAdmin) return;
-      const resp = await apiCall({
-        action: "admin",
-        sessione: sessioneAdmin,
-        comando,
-        parametro
-      });
-      if (resp.ok) {
-        await aggiornaLive();
-      } else {
-        alert("Errore comando regia: " + (resp.error || "ERRORE_INTERNO"));
-      }
-    }
-
-    function confermaComando(comando, messaggio) {
-      if (confirm(messaggio)) {
-        inviaComando(comando);
-      }
-    }
-
-    function confermaReset() {
-      const check = prompt("ATTENZIONE: azzera tutte le risposte, gli aiuti e i nomi squadra.\nScrivi RESET per confermare:");
-      if (check && check.trim().toUpperCase() === "RESET") {
-        inviaComando("reset");
-      }
-    }
-
-    function cambiaRound(valore) {
-      inviaComando("round", Number(valore));
-    }
-
-    function toggleOmbraConsole() {
-      document.getElementById("ombraConsole").classList.toggle("hidden");
-    }
-
     function renderOmbraQueue(coda) {
       const box = document.getElementById("ombraQueueList");
-      if (!coda.length) {
-        box.innerHTML = `<div style="color:var(--text-muted); font-size:0.82rem;">Nessun evento nella scheda Eventi_OMBRA.</div>`;
-        return;
-      }
       box.innerHTML = coda.map(ev => {
-        const mostrato = ev.stato.toLowerCase() === "mostrato";
+        const mostrato = String(ev.stato || "").toLowerCase() === "mostrato";
         return `
           <div class="ombra-queue-item ${mostrato ? "shown" : ""}">
             <div style="min-width:0;">
@@ -471,47 +1534,18 @@
       }).join("");
     }
 
-    function lanciaOmbraId(id) {
-      inviaComando("ombra", { id });
+    function renderClassificaFinale() {
+      const classifica = [...statoSimulato.squadre]
+        .sort((a, b) => (b.punti - a.punti) || (b.giuste - a.giuste) || (a.team - b.team))
+        .map((sq, idx) => ({ ...sq, posizione: idx + 1 }));
+      disegnaFinale(classifica, RIEPILOGO_SFIDE_DEMO);
     }
 
-    function lanciaOmbraCustom() {
-      const testo = document.getElementById("ombraCustomText").value.trim();
-      const tipo = document.getElementById("ombraCustomType").value;
-      const durata_s = Number(document.getElementById("ombraCustomDuration").value) || 20;
-      if (!testo) return;
-      inviaComando("ombra", { testo, tipo, durata_s });
-      document.getElementById("ombraCustomText").value = "";
-    }
-
-    function renderOmbraOverlay(evento) {
-      const overlay = document.getElementById("ombraOverlay");
-      if (!evento || Date.now() > Number(evento.scade_ms)) {
-        overlay.classList.add("hidden");
-        return;
-      }
-      document.getElementById("ombraOverlayKicker").textContent =
-        `// INTERFERENZA SEGNALE — OMBRA [${String(evento.tipo || "ALLERTA").toUpperCase()}] //`;
-      document.getElementById("ombraOverlayText").textContent = evento.testo;
-      overlay.classList.remove("hidden");
-    }
-
-    /* ======================================================================
-       CLASSIFICA FINALE & DEBRIEF (Solo dopo RIVELA CLASSIFICA)
-       ====================================================================== */
-    async function caricaClassificaFinale() {
-      const resp = await apiCall({ action: "finale", sessione: sessioneAdmin });
-      if (!resp.ok || !resp.data) return;
-      finaleCaricata = true;
-
-      const classifica = resp.data.classifica || [];
-      const riepilogo = resp.data.riepilogo_sfide || [];
-
-      // Podio Top 3
+    function disegnaFinale(classifica, riepilogo) {
       const top3 = classifica.slice(0, 3);
       document.getElementById("podiumGrid").innerHTML = top3.map((row, idx) => {
         const rank = idx + 1;
-        const avatar = buildTeamAvatarSVG(row.team_id, getTeamColor(row.team_id));
+        const avatar = buildTeamAvatarSVG(row.team, getTeamColor(row.team));
         return `
           <div class="cyber-panel podium-card rank-${rank}">
             <div class="podium-rank">#${rank} POSTO</div>
@@ -525,18 +1559,16 @@
         `;
       }).join("");
 
-      // Tabella completa
       document.getElementById("classificaBody").innerHTML = classifica.map(row => `
         <tr>
           <td><strong>#${row.posizione}</strong></td>
-          <td>${escapeHtml(row.nome)} <span style="color:var(--text-muted); font-size:0.75rem;">(Team ${row.team_id})</span></td>
+          <td>${escapeHtml(row.nome)} <span style="color:var(--text-muted); font-size:0.75rem;">(Team ${row.team})</span></td>
           <td>${row.giuste} / 10</td>
           <td>${row.bonus}</td>
-          <td style="color:var(--its-mint); font-weight:900;">${row.punti}</td>
+          <td style="color:var(--its-mint); font-weight:800;">${row.punti}</td>
         </tr>
       `).join("");
 
-      // Riepilogo sfide
       document.getElementById("riepilogoSfideBody").innerHTML = riepilogo.map(s => `
         <tr>
           <td><strong>${escapeHtml(s.sfida_id)}</strong></td>
@@ -547,9 +1579,9 @@
       `).join("");
     }
 
-    // Ripristina sessione regia se già loggato nella scheda
-    if (sessioneAdmin) {
-      avviaMonitor();
+    // Se la regia era già collegata in questa scheda, riprende la partita reale
+    if (sessioneAdmin && API_URL) {
+      avviaMonitorLive();
     }
   </script>
 </body>
