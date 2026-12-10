@@ -1,0 +1,29 @@
+{
+  "sfida_id": "S13",
+  "titolo": "PIN della Cassaforte",
+  "fase": 3,
+  "codice_variante": "Q5BN",
+  "consegna": "Un complice di OMBRA ha provato ad aprire la cassaforte. Dai suoi tentativi falliti ricava il PIN giusto.",
+  "tentativi": [
+    {
+      "pin_provato": "1 4 7 8",
+      "giuste_al_posto": 1,
+      "giuste_fuori_posto": 3
+    },
+    {
+      "pin_provato": "2 5 6 3",
+      "giuste_al_posto": 0,
+      "giuste_fuori_posto": 0
+    },
+    {
+      "pin_provato": "4 1 7 0",
+      "giuste_al_posto": 1,
+      "giuste_fuori_posto": 2
+    },
+    {
+      "pin_provato": "4 7 8 1",
+      "giuste_al_posto": 2,
+      "giuste_fuori_posto": 2
+    }
+  ]
+}

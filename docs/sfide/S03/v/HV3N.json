@@ -1,0 +1,30 @@
+{
+  "sfida_id": "S03",
+  "titolo": "Chiave nel Sorgente",
+  "fase": 1,
+  "codice_variante": "HV3N",
+  "consegna": "Il sito di questa azienda sembra innocuo. Ma gli sviluppatori hanno lasciato qualcosa nel codice. Trova la chiave temporanea valida (8 caratteri).",
+  "azienda": "Nordvento Logistica",
+  "sorgente": [
+    "<!DOCTYPE html>",
+    "<html lang=\"it\">",
+    "<head>",
+    "  <title>Nordvento Logistica — Area clienti</title>",
+    "  <!-- vecchia chiave REVOCATA il 12/03: TRW9ZB4E -->",
+    "  <link rel=\"stylesheet\" href=\"stile.css\">",
+    "</head>",
+    "<body>",
+    "  <h1>Benvenuti in Nordvento Logistica</h1>",
+    "  <!-- TODO rimuovere prima del rilascio! chiave temporanea, parte 1: HQ7M -->",
+    "  <nav><a href=\"/\">Home</a> | <a href=\"/servizi\">Servizi</a> | <a href=\"/contatti\">Contatti</a></nav>",
+    "  <!-- chiave di TEST (non funziona in produzione): M2NV8CJA -->",
+    "  <p>Accedi con le tue credenziali per vedere gli ordini.</p>",
+    "  <form id=\"login\" data-build=\"418\" data-chiave-parte2=\"X3KP\">",
+    "    <input type=\"text\" name=\"utente\">",
+    "    <input type=\"password\" name=\"password\">",
+    "  </form>",
+    "  <footer>© 2026 — P.IVA 48291736504</footer>",
+    "</body>",
+    "</html>"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "sfida_id": "S19",
+  "titolo": "Base64 Intercettato",
+  "fase": 4,
+  "codice_variante": "V8TM",
+  "consegna": "Pacchetto intercettato alle 10:40, ora dell'attacco. Decodificalo e trova il token che OMBRA ha usato.",
+  "ora_attacco": "10:40",
+  "payload_base64": "dXRlbnRlPXNuZXJpO3J1b2xvPVVTRVI7dG9rZW49VEs5V0RBO3NjYWRlPTExOjA1CnV0ZW50ZT1ndmVyZGk7cnVvbG89QURNSU47dG9rZW49VEtSMlhIO3NjYWRlPTEwOjE1CnV0ZW50ZT1hcmljY2k7cnVvbG89VVNFUjt0b2tlbj1US1A1TkU7c2NhZGU9MTI6MDAKdXRlbnRlPWxiaWFuY2hpO3J1b2xvPUFETUlOO3Rva2VuPVRLN1FNNDtzY2FkZT0xMToyNQ=="
+}

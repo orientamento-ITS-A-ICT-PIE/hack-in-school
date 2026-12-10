@@ -1,0 +1,172 @@
+/* ==========================================================================
+   HACK/IN/SCHOOL — Pagine delle sfide (aperte dal QR sul telefono)
+   Usa i token di ../assets/design-system.css. Pensato per telefoni piccoli.
+   ========================================================================== */
+
+.sfida-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 14px 14px 64px;
+}
+
+/* --- Testata --- */
+.sfida-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 14px;
+}
+.sfida-top img { height: 22px; width: auto; display: block; }
+.sfida-fase {
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: var(--text-muted);
+  text-align: right;
+  text-transform: uppercase;
+}
+.sfida-id { color: var(--its-blue); font-weight: 700; font-size: 13px; letter-spacing: .06em; }
+.sfida-titolo { font-size: 22px; line-height: 1.2; font-weight: 800; margin: 2px 0 12px; }
+
+.sfida-missione {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--its-blue);
+  padding: 12px 14px;
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+.sfida-missione b { color: var(--its-mint); letter-spacing: .06em; }
+
+/* --- Blocchi generici --- */
+.blocco {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.blocco h2 {
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.etichetta { font-size: 12px; color: var(--text-muted); }
+.grande { font-size: 22px; font-weight: 800; letter-spacing: .12em; word-break: break-all; }
+.mono-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border-blue);
+  padding: 10px 12px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.6;
+}
+.lista { list-style: none; }
+.lista li { padding: 9px 0; border-bottom: 1px dashed var(--border-subtle); font-size: 15px; }
+.lista li:last-child { border-bottom: 0; }
+.ordinata { padding-left: 22px; }
+.ordinata li { padding: 6px 0; font-size: 16px; }
+
+.chip {
+  display: inline-block;
+  border: 1px solid var(--border-mint);
+  color: var(--its-mint);
+  padding: 4px 8px;
+  margin: 3px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* --- Tabelle: scorrono in orizzontale sui telefoni piccoli --- */
+.tab-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.dati { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.dati th, table.dati td { padding: 7px 8px; border-bottom: 1px solid var(--border-subtle); text-align: left; white-space: nowrap; }
+table.dati th { color: var(--text-muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+
+/* --- Pulsanti --- */
+.btn {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .06em;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 1px solid var(--its-blue);
+  background: rgba(30, 125, 211, .16);
+  color: var(--text-main);
+  cursor: pointer;
+}
+.btn[aria-pressed="true"], .btn.attivo { background: var(--its-blue); }
+.btn-riga { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+/* --- Social (S01) --- */
+.profilo-testa { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.avatar {
+  width: 52px; height: 52px; flex: none;
+  border: 2px solid var(--its-magenta);
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 20px;
+}
+.post { border-top: 1px solid var(--border-subtle); padding: 10px 0; }
+.post .meta { font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; }
+.post p { font-size: 15px; margin-top: 4px; }
+
+/* --- Email / link (S06) --- */
+.link-finto {
+  display: block; width: 100%; text-align: left;
+  margin: 8px 0; padding: 10px 12px; min-height: 44px;
+  font-family: var(--font-mono); font-size: 15px;
+  color: #8fc7ff; text-decoration: underline;
+  background: transparent; border: 1px solid var(--border-subtle); cursor: pointer;
+}
+.link-id { color: var(--its-warn); font-weight: 700; text-decoration: none; display: inline-block; margin-right: 6px; }
+.anteprima {
+  display: block; margin-top: 6px; font-size: 13px; color: var(--text-main);
+  background: var(--bg-input); padding: 6px 8px; border-left: 3px solid var(--its-warn);
+  text-decoration: none; word-break: break-all;
+}
+
+/* --- Chat / SMS (S07, S08) --- */
+.bolla { max-width: 85%; padding: 10px 12px; margin: 8px 0; font-size: 15px; border: 1px solid var(--border-subtle); }
+.bolla .chi { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 3px; letter-spacing: .06em; }
+.bolla.sx { background: rgba(232, 40, 136, .10); border-color: var(--border-magenta); }
+.bolla.dx { background: rgba(73, 226, 178, .08); border-color: var(--border-mint); margin-left: auto; }
+
+/* --- Sito + sorgente (S03) --- */
+.sito-finto { background: #f4f7fb; color: #0b1220; padding: 14px; font-family: system-ui, sans-serif; }
+.sito-finto h3 { font-size: 20px; margin-bottom: 6px; }
+.sito-finto nav { font-size: 14px; color: #1E7DD3; margin-bottom: 8px; }
+.sito-finto input { display: block; width: 100%; margin: 6px 0; padding: 8px; border: 1px solid #9aa7bd; }
+.codice { counter-reset: riga; font-size: 12px; }
+.codice div { white-space: pre-wrap; word-break: break-all; padding-left: 34px; position: relative; }
+.codice div::before {
+  counter-increment: riga; content: counter(riga);
+  position: absolute; left: 0; width: 26px; text-align: right; color: var(--text-dim);
+}
+
+/* --- Esplora file (S22) --- */
+.file-riga { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+  padding: 10px 8px; min-height: 44px; background: transparent; color: var(--text-main);
+  border: 0; border-bottom: 1px dashed var(--border-subtle); font-family: var(--font-mono); font-size: 14px; cursor: pointer; }
+.file-riga .ora { color: var(--text-muted); flex: none; }
+.file-nascosto { color: var(--its-warn); }
+
+/* --- PIN (S13) --- */
+.pin { font-size: 20px; font-weight: 800; letter-spacing: .25em; }
+.pallini { font-size: 18px; letter-spacing: .1em; }
+
+/* --- Piede --- */
+.sfida-piede {
+  margin-top: 22px; font-size: 12px; color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle); padding-top: 10px;
+}
+.errore { border-left: 4px solid var(--its-magenta); }
+
+/* L'attributo hidden vince sempre (anche su elementi con display impostato) */
+[hidden] { display: none !important; }
+/* Nel codice si vedono i caratteri veri (niente legature: <!-- resta <!--) */
+.mono-box, .codice { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

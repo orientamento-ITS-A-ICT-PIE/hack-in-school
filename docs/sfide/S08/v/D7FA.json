@@ -1,0 +1,45 @@
+{
+  "sfida_id": "S08",
+  "titolo": "Il Finto Tecnico",
+  "fase": 2,
+  "codice_variante": "D7FA",
+  "consegna": "Questa chat è stata intercettata. Il 'tecnico' è OMBRA. Quale dato riservato chiede e con quale tecnica prova a convincere?",
+  "chat": [
+    {
+      "chi": "Tecnico IT",
+      "testo": "Buongiorno Sara, sono Marco dell'assistenza informatica."
+    },
+    {
+      "chi": "Sara",
+      "testo": "Buongiorno, mi dica."
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Stiamo facendo dei controlli sugli account. In che reparto lavori?"
+    },
+    {
+      "chi": "Sara",
+      "testo": "Certo, ecco."
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Mi dici la tua email aziendale?"
+    },
+    {
+      "chi": "Sara",
+      "testo": "Va bene, ecco."
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Abbiamo 5 minuti prima che il server si blocchi, dobbiamo fare in fretta!"
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Ti è appena arrivato un SMS con un codice: me lo leggi?"
+    },
+    {
+      "chi": "Sara",
+      "testo": "Mmm… aspetti un attimo."
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "sfida_id": "S24",
+  "titolo": "Cronologia Browser",
+  "fase": 5,
+  "codice_variante": "W9JD",
+  "consegna": "Un computer è stato infettato scaricando un file. Quale ricerca ha portato la vittima nella trappola di OMBRA? Rispondi con il suo numero #.",
+  "cronologia": [
+    {
+      "titolo": "codici sconto pizza - Cerca",
+      "indirizzo": "https://www.cercatutto.test/search?q=codici+sconto+pizza",
+      "numero": 431,
+      "ora": "11:50"
+    },
+    {
+      "titolo": "Calendario riunioni",
+      "indirizzo": "https://calendario.azienda.test",
+      "numero": 402,
+      "ora": "11:15"
+    },
+    {
+      "titolo": "ricetta tiramisù - Cerca",
+      "indirizzo": "https://www.cercatutto.test/search?q=ricetta+tiramisù",
+      "numero": 360,
+      "ora": "10:40"
+    },
+    {
+      "titolo": "Download completato: turbo_setup.exe",
+      "indirizzo": "https://pc-turbo-free.example/turbo_setup.exe",
+      "numero": 333,
+      "ora": "10:07"
+    },
+    {
+      "titolo": "Ottimizza PC 100% gratis",
+      "indirizzo": "https://pc-turbo-free.example",
+      "numero": 329,
+      "ora": "10:06"
+    },
+    {
+      "titolo": "Enciclopedia - Sicurezza informatica",
+      "indirizzo": "https://enciclopedia.test",
+      "numero": 322,
+      "ora": "10:04"
+    },
+    {
+      "titolo": "come velocizzare il computer - Cerca",
+      "indirizzo": "https://www.cercatutto.test/search?q=come+velocizzare+il+computer",
+      "numero": 318,
+      "ora": "10:02"
+    },
+    {
+      "titolo": "Posta in arrivo",
+      "indirizzo": "https://mail.azienda.test",
+      "numero": 190,
+      "ora": "09:30"
+    },
+    {
+      "titolo": "Download completato: manuale_utente.pdf",
+      "indirizzo": "https://azienda.test/manuale_utente.pdf",
+      "numero": 158,
+      "ora": "09:05"
+    },
+    {
+      "titolo": "orari treni torino - Cerca",
+      "indirizzo": "https://www.cercatutto.test/search?q=orari+treni+torino",
+      "numero": 121,
+      "ora": "08:40"
+    },
+    {
+      "titolo": "Notizie del giorno",
+      "indirizzo": "https://notizie-oggi.test",
+      "numero": 105,
+      "ora": "08:12"
+    }
+  ]
+}

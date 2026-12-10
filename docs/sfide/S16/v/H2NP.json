@@ -1,0 +1,9 @@
+{
+  "sfida_id": "S16",
+  "titolo": "Cifrario di Cesare",
+  "fase": 4,
+  "codice_variante": "H2NP",
+  "consegna": "Decifra la parola intercettata applicando il Cifrario di Cesare inverso con lo spostamento ricavato dall'indizio.",
+  "messaggio_cifrato": "NMOWGB",
+  "indizio_spostamento": "Lo spostamento è il numero di mesi in un anno."
+}

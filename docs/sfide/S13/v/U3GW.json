@@ -1,0 +1,29 @@
+{
+  "sfida_id": "S13",
+  "titolo": "PIN della Cassaforte",
+  "fase": 3,
+  "codice_variante": "U3GW",
+  "consegna": "Un complice di OMBRA ha provato ad aprire la cassaforte. Dai suoi tentativi falliti ricava il PIN giusto.",
+  "tentativi": [
+    {
+      "pin_provato": "5 0 2 9",
+      "giuste_al_posto": 0,
+      "giuste_fuori_posto": 4
+    },
+    {
+      "pin_provato": "1 3 4 7",
+      "giuste_al_posto": 0,
+      "giuste_fuori_posto": 0
+    },
+    {
+      "pin_provato": "0 9 5 2",
+      "giuste_al_posto": 2,
+      "giuste_fuori_posto": 2
+    },
+    {
+      "pin_provato": "8 5 9 6",
+      "giuste_al_posto": 2,
+      "giuste_fuori_posto": 0
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "sfida_id": "S01",
+  "titolo": "Profilo Social Violato",
+  "fase": 1,
+  "codice_variante": "R4TD",
+  "consegna": "Analizza il profilo social intercettato da OMBRA e ricava la data di nascita completa del bersaglio nel formato GGMMAAAA (8 cifre).",
+  "profilo": {
+    "nome_completo": "Tommaso Ricciardelli",
+    "handle": "@tommaso.ricciardelli61",
+    "citta": "Vercelli",
+    "bio": "Basket, musica indie e caffè · Vercelli",
+    "posts": [
+      {
+        "data": "15/11/2025",
+        "testo": "Serata pizza e giochi da tavolo: imbattibile come sempre 🍕",
+        "likes": 74
+      },
+      {
+        "data": "04/09/2025",
+        "testo": "Si ricomincia! Nuovo zaino e mille progetti per quest'anno.",
+        "likes": 39
+      },
+      {
+        "data": "11/05/2025",
+        "testo": "Auguri alla mia migliore amica! 17 anni oggi, sei il top 🎈",
+        "likes": 112
+      },
+      {
+        "data": "22/01/2026",
+        "testo": "Neve fuori dalla finestra e cioccolata calda, perfezione.",
+        "likes": 65
+      },
+      {
+        "data": "27/10/2024",
+        "testo": "18 anni oggi! Finalmente maggiorenne, grazie a tutti per gli auguri 🎂🎉",
+        "likes": 91
+      },
+      {
+        "data": "28/03/2025",
+        "testo": "Primo allenamento all'aperto della stagione, che fatica!",
+        "likes": 48
+      }
+    ]
+  }
+}

@@ -1040,7 +1040,18 @@
        URL del server in assets/config.js. Il QR porta ?t=ID&k=TOKEN
        (accettati anche ?team=&token=). Senza parametri parte la demo.
        ====================================================================== */
-    const API_URL = (window.CONFIG && window.CONFIG.API_URL) || "";
+    // Server di prova: con &srv=prova si usa CONFIG.API_URL_PROVA e compare un'etichetta ben visibile.
+    const SERVER_PROVA = new URLSearchParams(window.location.search).get("srv") === "prova";
+    const API_URL = ((window.CONFIG && (SERVER_PROVA ? window.CONFIG.API_URL_PROVA : window.CONFIG.API_URL)) || "");
+    if (SERVER_PROVA) {
+      document.addEventListener("DOMContentLoaded", () => {
+        const b = document.createElement("div");
+        b.textContent = API_URL ? "SERVER DI PROVA" : "SERVER DI PROVA NON CONFIGURATO (config.js)";
+        b.setAttribute("role", "status");
+        b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#FFD166;color:#000;font:700 12px/1.6 monospace;text-align:center;letter-spacing:.08em;pointer-events:none";
+        document.body.appendChild(b);
+      });
+    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const TEAM_ID = Number(urlParams.get("t") || urlParams.get("team")) || 7;

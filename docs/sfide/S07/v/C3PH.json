@@ -1,0 +1,12 @@
+{
+  "sfida_id": "S07",
+  "titolo": "SMS Smishing",
+  "fase": 2,
+  "codice_variante": "C3PH",
+  "consegna": "OMBRA ha mandato questo SMS a un dipendente. Quali 3 segnali della checklist contiene?",
+  "sms": {
+    "mittente": "+44 7700 900417",
+    "ora": "18:42",
+    "testo": "Il tuo pacco è fermo in deposito per un indirizzo incompleto. Conferma qui: bit.ly/k7mqa Altrimenti il pacco verrà distrutto e riceverai una multa."
+  }
+}

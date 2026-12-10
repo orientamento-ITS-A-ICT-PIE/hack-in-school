@@ -1,0 +1,9 @@
+{
+  "sfida_id": "S19",
+  "titolo": "Base64 Intercettato",
+  "fase": 4,
+  "codice_variante": "B5XG",
+  "consegna": "Pacchetto intercettato alle 15:20, ora dell'attacco. Decodificalo e trova il token che OMBRA ha usato.",
+  "ora_attacco": "15:20",
+  "payload_base64": "dXRlbnRlPWZjb2xvbWJvO3J1b2xvPUFETUlOO3Rva2VuPVRLSDhaQztzY2FkZT0xNjoxMAp1dGVudGU9cGdhbGxvO3J1b2xvPVVTRVI7dG9rZW49VEtWNk1CO3NjYWRlPTE1OjUwCnV0ZW50ZT1tcm9zc2k7cnVvbG89QURNSU47dG9rZW49VEszSlVUO3NjYWRlPTE0OjU1CnV0ZW50ZT1lbWFyaW5vO3J1b2xvPVVTRVI7dG9rZW49VEtENFFTO3NjYWRlPTE2OjMw"
+}

@@ -1,0 +1,76 @@
+{
+  "sfida_id": "S22",
+  "titolo": "Cestino del Server",
+  "fase": 5,
+  "codice_variante": "R9EH",
+  "consegna": "L'attacco è avvenuto alle 11:30. OMBRA ha lasciato un codice di accesso in un backup. Trovalo.",
+  "ora_attacco": "11:30",
+  "file": [
+    {
+      "nome": "relazione_2026.docx",
+      "cartella": "/documenti",
+      "modificato": "09:12",
+      "anteprima": "(contenuto non rilevante)"
+    },
+    {
+      "nome": "budget.xlsx",
+      "cartella": "/documenti",
+      "modificato": "10:05",
+      "anteprima": "(contenuto non rilevante)"
+    },
+    {
+      "nome": "logo.png",
+      "cartella": "/documenti",
+      "modificato": "08:40",
+      "anteprima": "(contenuto non rilevante)"
+    },
+    {
+      "nome": "orari.txt",
+      "cartella": "/documenti",
+      "modificato": "13:20",
+      "anteprima": "(contenuto non rilevante)"
+    },
+    {
+      "nome": "foto_evento.jpg",
+      "cartella": "/documenti",
+      "modificato": "15:02",
+      "anteprima": "(contenuto non rilevante)"
+    },
+    {
+      "nome": "elenco_fornitori.csv",
+      "cartella": "/documenti",
+      "modificato": "12:15",
+      "anteprima": "(contenuto non rilevante)"
+    },
+    {
+      "nome": ".config_wifi",
+      "cartella": "/documenti",
+      "modificato": "08:21",
+      "anteprima": "rete=UFFICIO; codice_ospiti=WN4KTZ"
+    },
+    {
+      "nome": ".sessione.bak",
+      "cartella": "/documenti",
+      "modificato": "10:05",
+      "anteprima": "codice_accesso=PJ7RXE"
+    },
+    {
+      "nome": ".sessione.bak",
+      "cartella": "/cestino",
+      "modificato": "11:48",
+      "anteprima": "codice_accesso=K3MVQ8"
+    },
+    {
+      "nome": "vecchia_password.txt",
+      "cartella": "/cestino",
+      "modificato": "08:50",
+      "anteprima": "password_scaduta=D9HSB2"
+    },
+    {
+      "nome": "note_riunione.txt",
+      "cartella": "/cestino",
+      "modificato": "16:10",
+      "anteprima": "(contenuto non rilevante)"
+    }
+  ]
+}

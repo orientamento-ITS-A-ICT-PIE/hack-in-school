@@ -1,0 +1,45 @@
+{
+  "sfida_id": "S08",
+  "titolo": "Il Finto Tecnico",
+  "fase": 2,
+  "codice_variante": "Y2MU",
+  "consegna": "Questa chat è stata intercettata. Il 'tecnico' è OMBRA. Quale dato riservato chiede e con quale tecnica prova a convincere?",
+  "chat": [
+    {
+      "chi": "Tecnico IT",
+      "testo": "Buongiorno Davide, sono Marco dell'assistenza informatica."
+    },
+    {
+      "chi": "Davide",
+      "testo": "Buongiorno, mi dica."
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Stiamo facendo dei controlli sugli account. Qual è il tuo numero interno?"
+    },
+    {
+      "chi": "Davide",
+      "testo": "Certo, ecco."
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Che computer stai usando?"
+    },
+    {
+      "chi": "Davide",
+      "testo": "Va bene, ecco."
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Ciao! Ci siamo visti alla cena aziendale, ti ricordi di me?"
+    },
+    {
+      "chi": "Tecnico IT",
+      "testo": "Mandami una foto dei tuoi codici di recupero."
+    },
+    {
+      "chi": "Davide",
+      "testo": "Mmm… aspetti un attimo."
+    }
+  ]
+}

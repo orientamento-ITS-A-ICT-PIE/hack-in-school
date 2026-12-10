@@ -1,0 +1,12 @@
+{
+  "sfida_id": "S07",
+  "titolo": "SMS Smishing",
+  "fase": 2,
+  "codice_variante": "N4VY",
+  "consegna": "OMBRA ha mandato questo SMS a un dipendente. Quali 3 segnali della checklist contiene?",
+  "sms": {
+    "mittente": "CorriereRapido",
+    "ora": "09:15",
+    "testo": "Complimenti, sei stato estratto per un buono da 500 euro! Il tuo pacco è fermo in deposito per un indirizzo incompleto. Rispondi con il codice di verifica che ti è arrivato e il PIN della carta. Hai solo 2 ore per farlo."
+  }
+}

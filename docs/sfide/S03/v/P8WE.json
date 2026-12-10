@@ -1,0 +1,30 @@
+{
+  "sfida_id": "S03",
+  "titolo": "Chiave nel Sorgente",
+  "fase": 1,
+  "codice_variante": "P8WE",
+  "consegna": "Il sito di questa azienda sembra innocuo. Ma gli sviluppatori hanno lasciato qualcosa nel codice. Trova la chiave temporanea valida (8 caratteri).",
+  "azienda": "Studio Orione",
+  "sorgente": [
+    "<!DOCTYPE html>",
+    "<html lang=\"it\">",
+    "<head>",
+    "  <title>Studio Orione — Area clienti</title>",
+    "  <!-- vecchia chiave REVOCATA il 12/03: QK5DM7HS -->",
+    "  <link rel=\"stylesheet\" href=\"stile.css\">",
+    "</head>",
+    "<body>",
+    "  <h1>Benvenuti in Studio Orione</h1>",
+    "  <!-- TODO rimuovere prima del rilascio! chiave temporanea, parte 1: B8TY -->",
+    "  <nav><a href=\"/\">Home</a> | <a href=\"/servizi\">Servizi</a> | <a href=\"/contatti\">Contatti</a></nav>",
+    "  <!-- chiave di TEST (non funziona in produzione): Z9PE3VUN -->",
+    "  <p>Accedi con le tue credenziali per vedere gli ordini.</p>",
+    "  <form id=\"login\" data-build=\"762\" data-chiave-parte2=\"4RFW\">",
+    "    <input type=\"text\" name=\"utente\">",
+    "    <input type=\"password\" name=\"password\">",
+    "  </form>",
+    "  <footer>© 2026 — P.IVA 17364829015</footer>",
+    "</body>",
+    "</html>"
+  ]
+}

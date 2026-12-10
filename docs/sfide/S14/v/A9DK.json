@@ -1,0 +1,135 @@
+{
+  "sfida_id": "S14",
+  "titolo": "Log di Accesso",
+  "fase": 3,
+  "codice_variante": "A9DK",
+  "consegna": "Registro dei tornelli. Regola: ingressi consentiti dalle 07:00 alle 19:30; la Vigilanza può entrare a qualsiasi ora. Un badge clonato da OMBRA ha violato la regola: qual è?",
+  "registro": [
+    {
+      "ora": "05:40",
+      "badge": "B3305",
+      "reparto": "Vigilanza",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "07:01",
+      "badge": "B5528",
+      "reparto": "Segreteria",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "07:12",
+      "badge": "B4087",
+      "reparto": "Didattica",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "07:35",
+      "badge": "B9214",
+      "reparto": "Laboratori",
+      "porta": "Ingresso laboratori"
+    },
+    {
+      "ora": "08:02",
+      "badge": "B2761",
+      "reparto": "Amministrazione",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "08:20",
+      "badge": "B7350",
+      "reparto": "Magazzino",
+      "porta": "Carico merci"
+    },
+    {
+      "ora": "08:47",
+      "badge": "B6093",
+      "reparto": "Direzione",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "09:15",
+      "badge": "B8426",
+      "reparto": "Didattica",
+      "porta": "Ingresso laboratori"
+    },
+    {
+      "ora": "10:30",
+      "badge": "B3718",
+      "reparto": "Segreteria",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "11:05",
+      "badge": "B5942",
+      "reparto": "Laboratori",
+      "porta": "Ingresso laboratori"
+    },
+    {
+      "ora": "12:40",
+      "badge": "B2385",
+      "reparto": "Magazzino",
+      "porta": "Carico merci"
+    },
+    {
+      "ora": "13:55",
+      "badge": "B9067",
+      "reparto": "Amministrazione",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "14:20",
+      "badge": "B4731",
+      "reparto": "Didattica",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "15:10",
+      "badge": "B8152",
+      "reparto": "Direzione",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "16:45",
+      "badge": "B6609",
+      "reparto": "Laboratori",
+      "porta": "Ingresso laboratori"
+    },
+    {
+      "ora": "17:30",
+      "badge": "B3974",
+      "reparto": "Segreteria",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "18:50",
+      "badge": "B7285",
+      "reparto": "Magazzino",
+      "porta": "Carico merci"
+    },
+    {
+      "ora": "19:29",
+      "badge": "B7034",
+      "reparto": "Amministrazione",
+      "porta": "Ingresso principale"
+    },
+    {
+      "ora": "21:15",
+      "badge": "B8817",
+      "reparto": "Vigilanza",
+      "porta": "Uscita di sicurezza"
+    },
+    {
+      "ora": "22:47",
+      "badge": "B6142",
+      "reparto": "Magazzino",
+      "porta": "Carico merci"
+    },
+    {
+      "ora": "23:30",
+      "badge": "B2290",
+      "reparto": "Vigilanza",
+      "porta": "Ingresso principale"
+    }
+  ]
+}

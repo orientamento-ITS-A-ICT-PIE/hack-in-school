@@ -995,7 +995,18 @@
     /* ======================================================================
        COLLEGAMENTO AL SERVER (URL in assets/config.js, PIN solo sul server)
        ====================================================================== */
-    const API_URL = (window.CONFIG && window.CONFIG.API_URL) || "";
+    // Server di prova: con &srv=prova si usa CONFIG.API_URL_PROVA e compare un'etichetta ben visibile.
+    const SERVER_PROVA = new URLSearchParams(window.location.search).get("srv") === "prova";
+    const API_URL = ((window.CONFIG && (SERVER_PROVA ? window.CONFIG.API_URL_PROVA : window.CONFIG.API_URL)) || "");
+    if (SERVER_PROVA) {
+      document.addEventListener("DOMContentLoaded", () => {
+        const b = document.createElement("div");
+        b.textContent = API_URL ? "SERVER DI PROVA" : "SERVER DI PROVA NON CONFIGURATO (config.js)";
+        b.setAttribute("role", "status");
+        b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#FFD166;color:#000;font:700 12px/1.6 monospace;text-align:center;letter-spacing:.08em;pointer-events:none";
+        document.body.appendChild(b);
+      });
+    }
     const SESSION_KEY = "his_admin_session";
     let sessioneAdmin = sessionStorage.getItem(SESSION_KEY) || "";
     let MODALITA = "demo";            // "demo" (simulata) oppure "live" (partita reale)

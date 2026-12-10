@@ -1,0 +1,14 @@
+{
+  "sfida_id": "S05",
+  "titolo": "Geolocalizzazione Indizi",
+  "fase": 1,
+  "codice_variante": "M9XS",
+  "consegna": "Abbiamo ricostruito gli spostamenti di OMBRA dai suoi messaggi. Seguili sulla mappa del foglio: in quale casella si è fermato?",
+  "partenza": "Stazione",
+  "spostamenti": [
+    "3 isolati verso nord",
+    "3 isolati verso est",
+    "2 isolati verso nord",
+    "1 isolato verso ovest"
+  ]
+}

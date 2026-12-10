@@ -1,0 +1,46 @@
+{
+  "sfida_id": "S06",
+  "titolo": "Caccia al Phishing",
+  "fase": 2,
+  "codice_variante": "T5JB",
+  "consegna": "Questa email sembra arrivare da Banca Pietraverde (dominio ufficiale: bancapietraverde.test). Due link portano altrove. Trovali.",
+  "mittente": "Servizio Clienti Banca Pietraverde <noreply@bancapietraverde.test>",
+  "oggetto": "URGENTE: attività sospetta sul tuo conto",
+  "link": [
+    {
+      "id": 214,
+      "testo": "Accedi all'area clienti",
+      "indirizzo_reale": "https://bancapietraverde.test/accedi"
+    },
+    {
+      "id": 587,
+      "testo": "Verifica il tuo conto",
+      "indirizzo_reale": "https://bancapietraverde-sicurezza.test/verifica"
+    },
+    {
+      "id": 333,
+      "testo": "Scarica l'estratto conto",
+      "indirizzo_reale": "https://bancapietraverde.test/scarica"
+    },
+    {
+      "id": 902,
+      "testo": "Contatta l'assistenza",
+      "indirizzo_reale": "https://bancapietraverde.test/contatta"
+    },
+    {
+      "id": 146,
+      "testo": "Aggiorna i tuoi dati",
+      "indirizzo_reale": "https://login-bancapietraverde.test/aggiorna"
+    },
+    {
+      "id": 671,
+      "testo": "Leggi l'informativa privacy",
+      "indirizzo_reale": "https://bancapietraverde.test/leggi"
+    },
+    {
+      "id": 458,
+      "testo": "Scopri la nuova app",
+      "indirizzo_reale": "https://bancapietraverde.test/scopri"
+    }
+  ]
+}

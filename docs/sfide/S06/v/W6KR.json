@@ -1,0 +1,46 @@
+{
+  "sfida_id": "S06",
+  "titolo": "Caccia al Phishing",
+  "fase": 2,
+  "codice_variante": "W6KR",
+  "consegna": "Questa email sembra arrivare da Credito Ticinello (dominio ufficiale: creditoticinello.test). Due link portano altrove. Trovali.",
+  "mittente": "Servizio Clienti Credito Ticinello <noreply@creditoticinello.test>",
+  "oggetto": "URGENTE: attività sospetta sul tuo conto",
+  "link": [
+    {
+      "id": 412,
+      "testo": "Accedi all'area clienti",
+      "indirizzo_reale": "https://creditoticinello.test/accedi"
+    },
+    {
+      "id": 735,
+      "testo": "Verifica il tuo conto",
+      "indirizzo_reale": "https://creditotlcinello.test/verifica"
+    },
+    {
+      "id": 908,
+      "testo": "Disattiva le notifiche",
+      "indirizzo_reale": "https://creditoticinello.test/disattiva"
+    },
+    {
+      "id": 289,
+      "testo": "Aggiorna i tuoi dati",
+      "indirizzo_reale": "https://creditoticinello.verifica-account.example/aggiorna"
+    },
+    {
+      "id": 156,
+      "testo": "Contatta l'assistenza",
+      "indirizzo_reale": "https://creditoticinello.test/contatta"
+    },
+    {
+      "id": 643,
+      "testo": "Scarica l'estratto conto",
+      "indirizzo_reale": "https://creditoticinello.test/scarica"
+    },
+    {
+      "id": 371,
+      "testo": "Scopri la nuova app",
+      "indirizzo_reale": "https://creditoticinello.test/scopri"
+    }
+  ]
+}
