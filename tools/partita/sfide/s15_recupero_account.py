@@ -58,7 +58,7 @@ class SfidaS15RecuperoAccount:
             nascita = nascite[numero - 1]
             altre = r.sample([c for c in SIMBOLI if c != nascita], 4)
             post = [
-                {"testo": f"Oggi torno nella città dove sono nato: non vedo l'ora di rivedere {SIMBOLI[nascita]}! 🏠"},
+                {"testo": f"Oggi torno nella mia città natale: non vedo l'ora di rivedere {SIMBOLI[nascita]}! 🏠"},
                 {"testo": f"Weekend di vacanza a {altre[0]}, che spettacolo 😍"},
                 {"testo": f"Primo giorno di università a {altre[1]}, si parte!"},
                 {"testo": f"Concerto pazzesco ieri sera a {altre[2]} 🎸"},

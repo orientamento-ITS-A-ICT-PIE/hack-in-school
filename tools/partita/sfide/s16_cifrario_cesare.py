@@ -43,7 +43,7 @@ INDIZI_SHIFT: list[tuple[int, str]] = [
     (20, "Lo spostamento è il numero di dita di mani e piedi messe insieme."),
     (21, "Lo spostamento è la somma dei punti su un dado a 6 facce (1+2+3+4+5+6)."),
     (22, "Lo spostamento è il doppio del numero di giocatori di una squadra di calcio."),
-    (23, "Lo spostamento è il numero di coppie di cromosomi nell'essere umano."),
+    (23, "Lo spostamento è il numero di giocatori in campo in una partita di calcio (due squadre), più 1."),
 ]
 
 

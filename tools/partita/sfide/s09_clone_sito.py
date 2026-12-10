@@ -15,14 +15,16 @@ import random
 from ..modello import Variante
 from .comune import LETTERE_SICURE, codice, genera_uniche
 
-UFFICIALE = "its-ictpiemonte.it"
+# Dominio di gioco inventato (decisione di Gonzo 10/12): mai il dominio vero dell'ITS.
+UFFICIALE = "its-academy.test"
+ENTE_UFFICIALE = "Fondazione ITS Academy (di gioco)"
 SOTTODOMINI_VERI = ["accesso", "studenti", "www", "portale", "segreteria", "moodle", "orientamento"]
 CLONI = [
-    "its-ictpiemonte.it.accesso-sicuro.com", "its-ictpiemonte-login.it", "its-lctpiemonte.it",
-    "accesso-its-ictpiemonte.net", "its-ictpiernonte.it", "its-ictpiemonte.it-verifica.info",
-    "itsictpiemonte.co", "studenti.its-ictpiemonte.web.app",
+    "its-academy.test.accesso-sicuro.example", "its-academy-login.test", "its-acaderny.test",
+    "accesso-its-academy.example", "its-acadeny.test", "its-academy.test-verifica.example",
+    "itsacademy.invalid", "studenti.its-academy.web-app.example",
 ]
-ENTI_FALSI = ["Secure Login Ltd", "WebVerify Inc.", "Free SSL Service", "Portal Access LLC"]
+ENTI_FALSI = ["Secure Login Demo", "WebVerify Finto", "Free SSL Gioco", "Portal Access Test"]
 
 
 class SfidaS09CloneSito:
@@ -54,7 +56,7 @@ class SfidaS09CloneSito:
                 schermate.append({
                     "indirizzo": f"https://{sd}.{UFFICIALE}/login",
                     "lucchetto": True,
-                    "certificato_rilasciato_a": "Fondazione ITS ICT Piemonte",
+                    "certificato_rilasciato_a": ENTE_UFFICIALE,
                 })
             for clone in r.sample(CLONI, 2):
                 schermate.append({

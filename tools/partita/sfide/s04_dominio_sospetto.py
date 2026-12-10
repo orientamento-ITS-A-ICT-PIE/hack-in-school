@@ -18,13 +18,15 @@ import random
 from ..modello import Variante
 from .comune import codice, genera_uniche
 
+# Sosia del dominio di gioco "its-academy.test" (inventato): solo estensioni riservate
+# (.test, .example, .invalid), mai domini veri.
 DOMINI_BASE = [
-    "its-ictpiemonte.it", "itsictpiemonte.it", "its-ict-piemonte.com", "its-ictpiemonte.net",
-    "itsict-piemonte.it", "its-lctpiemonte.it", "its-ictpiernonte.it", "its-ictpiemonte.info",
-    "its-ictpiemonte-login.it", "ictpiemonte-its.it", "its-ictpiemonte.org", "accesso-itsict.it",
+    "itsacademy.test", "its-academy.example", "its-acaderny.test", "its-academy-login.test",
+    "academy-its.test", "its-academy.invalid", "its-acadeny.test", "accesso-itsacademy.test",
+    "its-academy-portale.test", "itsacademy-online.test", "its-acad3my.test", "its-academy-studenti.test",
 ]
-REGISTRAR = ["Aruba", "Register.it", "OVHcloud", "GoDaddy", "Namecheap", "Tophost"]
-INTESTATARI = ["Fondazione ITS ICT Piemonte", "Studio Grafico Orione", "Mario Rossi", "Web Agency Lago"]
+REGISTRAR = ["DominiFacili", "RegistraOra", "NuvolaHost", "WebPorto", "SitoLampo", "ReteCasa"]  # registrar inventati
+INTESTATARI = ["Fondazione ITS Academy (di gioco)", "Studio Grafico Orione", "Paolo Verdini", "Web Agency Lago Blu"]
 
 
 class SfidaS04DominioSospetto:

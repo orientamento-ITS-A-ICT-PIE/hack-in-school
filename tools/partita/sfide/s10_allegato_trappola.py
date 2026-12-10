@@ -67,7 +67,7 @@ class SfidaS10AllegatoTrappola:
             r.shuffle(file)
             elenco = [
                 {"protocollo": f["protocollo"], "nome_file": f["nome"],
-                 "dimensione_kb": r.randint(40, 4000), "mittente": r.choice(["amministrazione", "segreteria", "info", "noreply"]) + "@posta-ufficio.it"}
+                 "dimensione_kb": r.randint(40, 4000), "mittente": r.choice(["amministrazione", "segreteria", "info", "noreply"]) + "@posta-ufficio.test"}
                 for f in file
             ]
             return Variante(

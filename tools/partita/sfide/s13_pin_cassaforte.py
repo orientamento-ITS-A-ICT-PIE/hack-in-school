@@ -19,7 +19,8 @@ from ..modello import Variante
 from .comune import genera_uniche
 
 TUTTI = ["".join(p) for p in itertools.permutations("0123456789", 4)]
-MAX_TENTATIVI_MOSTRATI = 7
+# Per principianti: al massimo 5 tentativi e sempre uno "0 giuste" da cui partire.
+MAX_TENTATIVI_MOSTRATI = 5
 
 
 def riscontro(segreto: str, prova: str) -> tuple[int, int]:
@@ -54,11 +55,14 @@ class SfidaS13PinCassaforte:
         def crea(r: random.Random, numero: int) -> Variante:
             while True:
                 segreto = r.choice(TUTTI)
-                tentativi: list[tuple[str, tuple[int, int]]] = []
-                candidati = TUTTI
+                # Primo tentativo: 4 cifre tutte assenti dal PIN (riscontro 0 ● 0 ○).
+                fuori = [d for d in "0123456789" if d not in segreto]
+                primo = "".join(r.sample(fuori, 4))
+                tentativi: list[tuple[str, tuple[int, int]]] = [(primo, (0, 0))]
+                candidati = [c for c in TUTTI if riscontro(c, primo) == (0, 0)]
                 while len(candidati) > 1 and len(tentativi) < MAX_TENTATIVI_MOSTRATI:
-                    # tentativo "umano": un PIN ancora possibile, oppure (all'inizio) uno qualsiasi
-                    prova = r.choice(candidati if tentativi else TUTTI)
+                    # tentativo "umano": un PIN ancora possibile
+                    prova = r.choice(candidati)
                     if prova == segreto:
                         continue
                     fb = riscontro(segreto, prova)
@@ -68,6 +72,7 @@ class SfidaS13PinCassaforte:
                     tentativi.append((prova, fb))
                     candidati = nuovi
                 if len(candidati) == 1 and len(tentativi) >= 4:
+                    r.shuffle(tentativi)  # il tentativo 0/0 non è sempre il primo
                     break
             assert compatibili(tentativi) == [segreto]
             return Variante(

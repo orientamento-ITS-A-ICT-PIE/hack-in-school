@@ -17,8 +17,9 @@ from ..modello import Variante
 from .comune import genera_uniche
 
 BANCHE = [
-    ("Banca Sesia", "bancasesia.it"), ("Credito Ticino", "creditoticino.it"),
-    ("Cassa del Lago", "cassadellago.it"), ("Banca Monviso", "bancamonviso.it"),
+    # Banche inventate, domini con estensioni riservate (.test, .example, .invalid): mai siti veri.
+    ("Banca Pietraverde", "bancapietraverde.test"), ("Credito Ticinello", "creditoticinello.test"),
+    ("Cassa del Lago Blu", "cassadellagoblu.test"), ("Banca Monte Sette", "bancamontesette.test"),
 ]
 VOCI = ["Accedi all'area clienti", "Verifica il tuo conto", "Scarica l'estratto conto",
         "Contatta l'assistenza", "Leggi l'informativa privacy", "Aggiorna i tuoi dati",
@@ -30,8 +31,8 @@ def falsifica(dominio: str, r: random.Random) -> str:
     trucchi = [
         lambda: nome.replace("a", "4", 1) + "." + est,
         lambda: nome + "-sicurezza." + est,
-        lambda: nome + ".verifica-account.com",
-        lambda: nome + "." + r.choice(["co", "net", "xyz", "info"]),
+        lambda: nome + ".verifica-account.example",
+        lambda: nome + "." + r.choice(["example", "invalid"]),
         lambda: nome.replace("i", "l", 1) + "." + est,
         lambda: "login-" + nome + "." + est,
     ]
@@ -52,7 +53,7 @@ class SfidaS06CacciaPhishing:
     costi_aiuto = (15, 30, 45)
     aiuti = (
         "Il testo di un link può dire qualsiasi cosa: conta solo l'indirizzo reale in cui ti porta (anteprima del link).",
-        "Confronta ogni indirizzo reale con il dominio ufficiale della banca, lettera per lettera, compresa la parte finale (.it, .com…).",
+        "Confronta ogni indirizzo reale con il dominio ufficiale della banca, lettera per lettera, compresa la parte finale (.test, .example…).",
         "I link truffa sono esattamente 2. Scrivi i loro ID dal più piccolo al più grande, attaccati: 6 cifre.",
     )
     segnaposto = False

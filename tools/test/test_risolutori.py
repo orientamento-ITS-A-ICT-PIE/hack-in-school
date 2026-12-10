@@ -67,7 +67,7 @@ def s08(d,m):
     dati=[k for k,v in DATI.items() if v[1] and v[2] in txt]; tec=[k for k,v in TECNICHE.items() if v[1] in txt]
     assert len(dati)==1 and len(tec)==1; return dati[0]+tec[0]
 def s09(d,m):
-    bad=sorted(s["codice"] for s in d["schermate"] if not s["indirizzo"].split("/")[2].endswith(".its-ictpiemonte.it")); assert len(bad)==2
+    bad=sorted(s["codice"] for s in d["schermate"] if not s["indirizzo"].split("/")[2].endswith(".its-academy.test")); assert len(bad)==2
     return "".join(bad)
 def s10(d,m):
     bad=sorted(a["protocollo"] for a in d["allegati"] if "."+a["nome_file"].rsplit(".",1)[1] in PERICOLOSE); assert len(bad)==2
@@ -84,7 +84,7 @@ def s13(d,m):
 def s14(d,m):
     bad=[r["badge"] for r in d["registro"] if r["reparto"]!="Vigilanza" and not ("07:00"<=r["ora"]<="19:30")]; assert len(bad)==1; return bad[0]
 def s15(d,m):
-    p=[x for x in d["post"] if "dove sono nato" in x["testo"]][0]["testo"]
+    p=[x for x in d["post"] if "città natale" in x["testo"]][0]["testo"]
     c=[k for k,v in SIMBOLI.items() if v in p]; assert len(c)==1; return c[0]
 def s16(d,m):
     from partita.sfide.s16_cifrario_cesare import INDIZI_SHIFT

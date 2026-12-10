@@ -29,7 +29,8 @@ CHECKLIST = {
 
 
 def componi_sms(segnali: set[str], r: random.Random) -> tuple[str, str]:
-    mittente = f"+44 7{r.randint(100, 999)} {r.randint(100000, 999999)}" if "D" in segnali else "CorriereRapido"
+    # Serie +44 7700 900000-900999: riservata dall'Ofcom a film e finzione (mai un numero vero)
+    mittente = f"+44 7700 {r.randint(900000, 900999)}" if "D" in segnali else "CorriereRapido"
     parti: list[str] = []
     if "F" in segnali:
         parti.append("Complimenti, sei stato estratto per un buono da 500 euro!")

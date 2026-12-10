@@ -21,12 +21,16 @@ RICERCHE = ["meteo novara", "orari treni torino", "ricetta tiramisù", "risultat
             "programma gratis per convertire pdf", "come velocizzare il computer", "sfondi desktop gratis",
             "traduttore inglese", "film stasera in tv", "codici sconto pizza", "crack gioco gratis",
             "scaricare musica gratis", "come recuperare file cancellati"]
-PAGINE = [("Notizie del giorno", "notizie-oggi.it"), ("Posta in arrivo", "mail.azienda.it"),
-          ("Calendario riunioni", "calendario.azienda.it"), ("Video divertenti", "video-top.com"),
-          ("Wikipedia - Sicurezza informatica", "it.wikipedia.org"), ("Mappa del sito", "azienda.it")]
-TRAPPOLE = [("Scarica gratis - Download veloce", "download-free-tools.xyz", "programma_gratis.exe"),
-            ("Ottimizza PC 100% gratis", "pc-turbo-free.top", "turbo_setup.exe"),
-            ("Musica senza limiti", "mp3-gratis.click", "player_installer.scr")]
+# Domini inventati con estensioni riservate (.test, .example): mai siti veri.
+PAGINE = [("Notizie del giorno", "notizie-oggi.test"), ("Posta in arrivo", "mail.azienda.test"),
+          ("Calendario riunioni", "calendario.azienda.test"), ("Video divertenti", "video-top.test"),
+          ("Enciclopedia - Sicurezza informatica", "enciclopedia.test"), ("Mappa del sito", "azienda.test")]
+# (ricerca che porta alla trappola, titolo della pagina trappola, dominio, file infetto):
+# la ricerca giusta deve avere senso con la trappola che segue.
+TRAPPOLE = [("programma gratis per convertire pdf", "Scarica gratis - Download veloce", "download-free-tools.example", "programma_gratis.exe"),
+            ("come velocizzare il computer", "Ottimizza PC 100% gratis", "pc-turbo-free.example", "turbo_setup.exe"),
+            ("scaricare musica gratis", "Musica senza limiti", "mp3-gratis.example", "player_installer.scr")]
+RICERCHE_TRAPPOLA = {t[0] for t in TRAPPOLE}
 
 
 class SfidaS24CronologiaBrowser:
@@ -49,18 +53,19 @@ class SfidaS24CronologiaBrowser:
 
     def genera(self, rng: random.Random, n: int = 25) -> list[Variante]:
         def crea(r: random.Random, numero: int) -> Variante:
-            ricerche = r.sample(RICERCHE, 5)
-            titolo_t, dom_t, file_t = r.choice(TRAPPOLE)
+            ricerca_t, titolo_t, dom_t, file_t = r.choice(TRAPPOLE)
+            altre = r.sample([q for q in RICERCHE if q not in RICERCHE_TRAPPOLA], 4)
+            ricerche = [altre[0], ricerca_t, *altre[1:]]
             voci: list[dict] = []
 
             def cerca(q: str) -> dict:
-                return {"titolo": f"{q} - Cerca", "indirizzo": "https://www.cercatutto.it/search?q=" + q.replace(" ", "+")}
+                return {"titolo": f"{q} - Cerca", "indirizzo": "https://www.cercatutto.test/search?q=" + q.replace(" ", "+")}
 
             for _ in range(r.randint(3, 5)):
                 t, d = r.choice(PAGINE)
                 voci.append({"titolo": t, "indirizzo": f"https://{d}"})
             voci.append(cerca(ricerche[0]))
-            voci.append({"titolo": "Download completato: manuale_utente.pdf", "indirizzo": "https://azienda.it/manuale_utente.pdf"})
+            voci.append({"titolo": "Download completato: manuale_utente.pdf", "indirizzo": "https://azienda.test/manuale_utente.pdf"})
             voci.append(cerca(ricerche[1]))                                   # ricerca giusta
             idx_giusta = len(voci) - 1
             voci.append({"titolo": titolo_t, "indirizzo": f"https://{dom_t}"})

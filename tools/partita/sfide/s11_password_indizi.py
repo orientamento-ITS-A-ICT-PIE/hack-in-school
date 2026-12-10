@@ -12,21 +12,21 @@ from ..modello import Variante
 from ..normalizza import normalizza
 
 ANIMALI = [
-    ("Birba", "gatto soriano"),
-    ("Rex", "pastore tedesco"),
-    ("Luna", "gatta nera"),
-    ("Milo", "beagle"),
-    ("Kira", "husky"),
-    ("Toby", "bassotto"),
-    ("Nala", "labrador"),
-    ("Leo", "gatto rosso"),
-    ("Zoe", "jack russell"),
-    ("Artù", "golden retriever"),
-    ("Maya", "border collie"),
-    ("Rocky", "boxer"),
-    ("Cleo", "gatta siamese"),
-    ("Thor", "rottweiler"),
-    ("Penny", "cocker"),
+    ("Birba", "un gatto soriano"),
+    ("Rex", "un pastore tedesco"),
+    ("Luna", "una gatta nera"),
+    ("Milo", "un beagle"),
+    ("Kira", "un husky"),
+    ("Toby", "un bassotto"),
+    ("Nala", "un labrador"),
+    ("Leo", "un gatto rosso"),
+    ("Zoe", "un jack russell"),
+    ("Artù", "un golden retriever"),
+    ("Maya", "un border collie"),
+    ("Rocky", "un boxer"),
+    ("Cleo", "una gatta siamese"),
+    ("Thor", "un rottweiler"),
+    ("Penny", "un cocker"),
 ]
 
 EVENTI_ANNO = [
@@ -53,7 +53,7 @@ class SfidaS11PasswordIndizi:
     aiuti = (
         "Molti utenti costruiscono password prevedibili unendo un affetto personale (come un animale) a un numero significativo.",
         "Leggi con attenzione la regola di composizione sul foglio cartaceo: servono solo due elementi, senza simboli né spazi.",
-        "Unisci in maiuscolo il nome dell'animale domestico (senza accenti) seguito direttamente dalle 4 cifre dell'anno indicato.",
+        "Unisci in maiuscolo il nome dell'animale domestico (senza accenti) seguito direttamente dalle 4 cifre dell'anno del ricordo PIÙ importante (l'altro anno è un'esca).",
     )
     segnaposto = False
     eccezione_anti_fuga = False
@@ -66,8 +66,9 @@ class SfidaS11PasswordIndizi:
         for num in range(1, n + 1):
             while True:
                 nome_animale, razza = rng.choice(ANIMALI)
-                descrizione_evento, anni_possibili = rng.choice(EVENTI_ANNO)
+                (descrizione_evento, anni_possibili), (evento_esca, anni_esca) = rng.sample(EVENTI_ANNO, 2)
                 anno = rng.choice(anni_possibili)
+                anno_esca = rng.choice([a for a in anni_esca if a != anno])
                 risposta = normalizza(f"{nome_animale}{anno}")
                 if risposta not in password_usate:
                     password_usate.add(risposta)
@@ -78,8 +79,10 @@ class SfidaS11PasswordIndizi:
             numero_maglia = rng.randint(2, 99)
 
             indizi = [
-                f"Compagno a quattro zampe: un {razza} di nome {nome_animale}.",
+                f"Compagno a quattro zampe: {razza} di nome {nome_animale}.",
                 f"Ricordo più importante: {descrizione_evento} nell'anno {anno}.",
+                # Esca: un secondo anno, ma NON è il ricordo più importante.
+                f"Altro bel ricordo, ma meno importante: {evento_esca} nel {anno_esca}.",
                 f"Tifa da sempre {squadra} (maglia preferita n. {numero_maglia}).",
                 f"Colore preferito per gli accessori: {colore}.",
             ]
