@@ -9,11 +9,17 @@
 
 const CACHE_TTL_STATIC = 60; // secondi (dati che non cambiano durante la gara)
 const CACHE_TTL_LIVE   = 4;  // secondi
+// Cache brevi per rispondere più in fretta ai telefoni (meno letture del Foglio).
+// Chi scrive (invio, aiuto, nome, regia) legge sempre il Foglio "fresco", sotto lock.
+const CACHE_TTL_CONFIG  = 5;  // secondi: scheda Config letta da stato/live/schermo
+const CACHE_TTL_SQUADRE = 10; // secondi: scheda Squadre letta da stato
+const CACHE_TTL_STATO   = 8;  // secondi: stato già calcolato di una squadra
+const MAX_SQUADRE_CACHE = 70; // per svuotare la cache di tutte le squadre (max 62)
 const SESSION_TTL_SEC  = 4 * 3600; // 4 ore
 const LOCK_TIMEOUT_MS  = 12000;
 
 // Versione del backend: aprendo l'URL /exec nel browser si legge qui quale versione è pubblicata.
-const VERSIONE_BACKEND = "2026-12-09.2";
+const VERSIONE_BACKEND = "2026-12-11.1";
 
 // Limiti contro richieste "fatte a mano" (test C06)
 const MAX_CORPO_RICHIESTA = 4000;  // caratteri dell'intera richiesta
@@ -52,6 +58,7 @@ function doPost(e) {
       case "live":     return handleLive(req);
       case "admin":    return handleAdmin(req);
       case "finale":   return handleFinale(req);
+      case "schermo":  return handleSchermo(req);
       default:         return jsonErr("ERRORE_INTERNO");
     }
   } catch (err) {
@@ -80,12 +87,16 @@ function jsonErr(code) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+let SS_APERTO = null; // il Foglio si apre una volta sola per richiesta
+
 function getSpreadsheet() {
+  if (SS_APERTO) return SS_APERTO;
   const sheetId = PropertiesService.getScriptProperties().getProperty("SHEET_ID");
   if (!sheetId) {
     throw new Error("Proprietà script SHEET_ID non configurata.");
   }
-  return SpreadsheetApp.openById(sheetId);
+  SS_APERTO = SpreadsheetApp.openById(sheetId);
+  return SS_APERTO;
 }
 
 function getAdminPin() {
@@ -134,8 +145,17 @@ function readSheetObjects(ss, sheetName) {
   return out;
 }
 
-function getConfigMap(ss) {
-  const rows = readSheetObjects(ss, "Config");
+function getConfigMap(ss, usaCache) {
+  let rows = null;
+  const cache = CacheService.getScriptCache();
+  if (usaCache) {
+    const salvato = cache.get("CFG_RIGHE");
+    if (salvato) rows = JSON.parse(salvato);
+  }
+  if (!rows) {
+    rows = readSheetObjects(ss || getSpreadsheet(), "Config");
+    if (usaCache) cache.put("CFG_RIGHE", JSON.stringify(rows), CACHE_TTL_CONFIG);
+  }
   const cfg = {
     stato_gioco: "attesa",
     round_aperto: 5,
@@ -157,7 +177,30 @@ function getConfigMap(ss) {
       cfg[k] = String(v || "").trim();
     }
   });
+  calcolaFaseAutomatica(cfg, Date.now());
   return cfg;
+}
+
+/**
+ * Fasi automatiche: la partita (durata_ms, di solito 90') è divisa in 5 fasi uguali.
+ * Ogni 18' si apre la fase dopo, contando il tempo di gioco (la pausa ferma anche le fasi).
+ * La regia può sempre aprire PRIMA una fase (round_aperto scritto a mano): vale il più alto.
+ * Per spegnerle: riga "fasi_automatiche" = NO nella scheda Config.
+ */
+function calcolaFaseAutomatica(cfg, adesso) {
+  cfg.round_manuale = cfg.round_aperto;
+  cfg.fasi_auto = ["NO", "FALSE", "0", "OFF"].indexOf(String(cfg.fasi_automatiche || "SI").toUpperCase()) < 0;
+  cfg.prossima_fase_ms = 0;
+  if (!cfg.fasi_auto || !(cfg.durata_ms > 0)) return;
+  if (cfg.stato_gioco !== "in_corso" && cfg.stato_gioco !== "pausa") return;
+  const residuo = cfg.stato_gioco === "in_corso"
+    ? Math.max(0, cfg.fine_gioco - adesso)
+    : Math.max(0, cfg.tempo_residuo_ms);
+  const trascorso = Math.max(0, cfg.durata_ms - residuo);
+  const durataFase = cfg.durata_ms / 5;
+  const faseAuto = Math.min(5, 1 + Math.floor(trascorso / durataFase));
+  cfg.round_aperto = Math.max(cfg.round_manuale, faseAuto);
+  if (cfg.round_aperto < 5) cfg.prossima_fase_ms = Math.max(0, cfg.round_aperto * durataFase - trascorso);
 }
 
 function setConfigValue(ss, chiave, valore) {
@@ -166,14 +209,17 @@ function setConfigValue(ss, chiave, valore) {
   for (let r = 1; r < values.length; r++) {
     if (String(values[r][0]).trim() === chiave) {
       sheet.getRange(r + 1, 2).setValue(valore);
+      CacheService.getScriptCache().remove("CFG_RIGHE");
       return;
     }
   }
   sheet.appendRow([chiave, valore]);
+  CacheService.getScriptCache().remove("CFG_RIGHE");
 }
 
 function checkAutoScadenza(ss, cfg, lockGiaPreso) {
   if (cfg.stato_gioco === "in_corso" && cfg.fine_gioco > 0 && Date.now() >= cfg.fine_gioco) {
+    ss = ss || getSpreadsheet();
     if (lockGiaPreso) {
       // Il chiamante tiene già il lock: chiudi direttamente (evita di rilasciare il suo lock)
       setConfigValue(ss, "stato_gioco", "finita");
@@ -211,7 +257,14 @@ function logEvento(ss, teamId, azione, dettagli) {
 function invalidaCacheGlobale() {
   // Solo i dati che cambiano durante la gara. I dati statici (Sfide, Varianti,
   // Assegnazioni, Dossier, Bonus) restano in cache: si azzerano solo con reset.
-  CacheService.getScriptCache().remove("LIVE_DATA");
+  const chiavi = ["LIVE_DATA", "CFG_RIGHE", "FINALE_SCHERMO"];
+  for (let t = 1; t <= MAX_SQUADRE_CACHE; t++) chiavi.push("STATO_T_" + t);
+  CacheService.getScriptCache().removeAll(chiavi);
+}
+
+/** Dopo un cambio nella scheda Squadre (nome, telefono, reset). */
+function invalidaCacheSquadre() {
+  CacheService.getScriptCache().remove("SQUADRE_RIGHE");
 }
 
 const SCHEDE_STATICHE = ["Sfide", "Varianti", "Assegnazioni", "Dossier", "Bonus"];
@@ -239,7 +292,7 @@ function invalidaCacheStatica() {
    AUTENTICAZIONE SQUADRA & ANTI-SABOTAGGIO DISPOSITIVO
    ========================================================================== */
 
-function validaSquadra(ss, req) {
+function validaSquadra(ss, req, usaCache) {
   const teamId = Number(req.team);
   const token = String(req.token || "").trim();
   if (!teamId || !token) return null;
@@ -247,7 +300,16 @@ function validaSquadra(ss, req) {
       String(req.device_id || "").length > MAX_LUNGHEZZA_CAMPO ||
       String(req.pin_dispositivo || "").length > MAX_LUNGHEZZA_CAMPO) return null;
 
-  const squadre = readSheetObjects(ss, "Squadre");
+  let squadre = null;
+  const cache = CacheService.getScriptCache();
+  if (usaCache) {
+    const salvato = cache.get("SQUADRE_RIGHE");
+    if (salvato) squadre = JSON.parse(salvato);
+  }
+  if (!squadre) {
+    squadre = readSheetObjects(ss || getSpreadsheet(), "Squadre");
+    if (usaCache) cache.put("SQUADRE_RIGHE", JSON.stringify(squadre), CACHE_TTL_SQUADRE);
+  }
   const sq = squadre.find(s => Number(s.team_id) === teamId);
   if (!sq || String(sq.token).trim() !== token) return null;
 
@@ -310,11 +372,11 @@ function controllaPinDispositivo(teamId, reqPin, savedPin) {
    ========================================================================== */
 
 function handleStato(req) {
-  const ss = getSpreadsheet();
-  let cfg = getConfigMap(ss);
-  cfg = checkAutoScadenza(ss, cfg);
+  // Il Foglio si apre solo se serve: con le cache piene la risposta non lo tocca.
+  let cfg = getConfigMap(null, true);
+  cfg = checkAutoScadenza(null, cfg);
 
-  const sq = validaSquadra(ss, req);
+  const sq = validaSquadra(null, req, true);
   if (!sq) return jsonErr("TOKEN_NON_VALIDO");
 
   // Telefono non autorizzato (anti-sabotaggio): nessuna sfida, risposta o dossier.
@@ -331,6 +393,34 @@ function handleStato(req) {
     });
   }
 
+  // Parte uguale per tutti i telefoni della squadra: in cache per pochi secondi,
+  // svuotata subito dopo un invio, un aiuto, un nome o un comando della regia.
+  const cache = CacheService.getScriptCache();
+  const chiaveStato = "STATO_T_" + sq.team_id;
+  let corpo = null;
+  const salvato = cache.get(chiaveStato);
+  if (salvato) {
+    try { corpo = JSON.parse(salvato); } catch (e) { corpo = null; }
+  }
+  if (!corpo) {
+    corpo = calcolaStatoSquadra(getSpreadsheet(), cfg, sq.team_id);
+    cache.put(chiaveStato, JSON.stringify(corpo), CACHE_TTL_STATO);
+  }
+
+  return jsonOk(Object.assign({
+    team_id: sq.team_id,
+    squadra: sq.nome_codice || ("Squadra #" + sq.team_id),
+    nome_confermato: sq.nome_confermato,
+    dispositivo_autorizzato: sq.dispositivo_autorizzato,
+    pin_dispositivo: sq.dispositivo_autorizzato ? sq.pin_dispositivo : null,
+    nomi_occupati: sq.tutti_nomi_occupati,
+    evento_ombra: getEventoOmbraAttivo()
+  }, corpo));
+}
+
+/** Stato di gioco di una squadra (sfide, dossier, bonus): uguale per tutti i suoi telefoni. */
+function calcolaStatoSquadra(ss, cfg, teamId) {
+  const sq = { team_id: teamId };
   const sfideCatalogo = readStatic(ss, "Sfide");
   const varianti = readStatic(ss, "Varianti");
   const assegnazioni = readStatic(ss, "Assegnazioni").filter(a => Number(a.team_id) === sq.team_id);
@@ -404,26 +494,17 @@ function handleStato(req) {
     };
   });
 
-  // Controlla se c'è un evento OMBRA attivo da mostrare anche come banner breve
-  const eventoOmbra = getEventoOmbraAttivo(ss);
-
-  return jsonOk({
-    team_id: sq.team_id,
-    squadra: sq.nome_codice || ("Squadra #" + sq.team_id),
-    nome_confermato: sq.nome_confermato,
-    dispositivo_autorizzato: sq.dispositivo_autorizzato,
-    pin_dispositivo: sq.dispositivo_autorizzato ? sq.pin_dispositivo : null,
-    nomi_occupati: sq.tutti_nomi_occupati,
+  return {
     stato_gioco: cfg.stato_gioco,
     round_aperto: cfg.round_aperto,
+    prossima_fase_ms: cfg.prossima_fase_ms,
     fine_gioco: cfg.fine_gioco,
     tempo_residuo_ms: cfg.tempo_residuo_ms,
     sfide: sfideOutput,
     bonus_inviati: risposteBonus.length,
     bonus_rimasti: Math.max(0, cfg.max_invii_bonus - risposteBonus.length),
-    dossier: dossierOutput,
-    evento_ombra: eventoOmbra
-  });
+    dossier: dossierOutput
+  };
 }
 
 /* ==========================================================================
@@ -475,6 +556,7 @@ function handleSetNome(req) {
     sheet.getRange(sq.row, 7).setValue(pinDispositivo);
 
     logEvento(ss, sq.team_id, "SET_NOME", rawNome);
+    invalidaCacheSquadre();
     invalidaCacheGlobale();
 
     return jsonOk({
@@ -649,6 +731,7 @@ function handleAiuto(req) {
     ]);
 
     logEvento(ss, sq.team_id, "AIUTO", "Pos " + posizione + " Liv." + prossimoLivello);
+    CacheService.getScriptCache().remove("STATO_T_" + sq.team_id);
 
     return jsonOk({
       livello: prossimoLivello,
@@ -700,7 +783,7 @@ function verificaSessioneAdmin(req) {
   return CacheService.getScriptCache().get("ADMIN_SES_" + ses) === "1";
 }
 
-function getEventoOmbraAttivo(ss) {
+function getEventoOmbraAttivo() {
   const raw = CacheService.getScriptCache().get("EVENTO_OMBRA_ATTIVO");
   if (!raw) return null;
   try {
@@ -712,11 +795,39 @@ function getEventoOmbraAttivo(ss) {
 
 function handleLive(req) {
   if (!verificaSessioneAdmin(req)) return jsonErr("NON_AUTORIZZATO");
+  return jsonOk(datiLive());
+}
 
+/**
+ * Schermo proiettato (gm.html): stessi dati della regia ma SENZA PIN e senza i testi
+ * OMBRA in coda (si vede solo il messaggio lanciato). Dopo RIVELA porta anche la classifica.
+ * Non contiene token, risposte né correttezza prima della classifica.
+ */
+function handleSchermo(req) {
+  const live = datiLive();
+  const dati = Object.assign({}, live);
+  delete dati.coda_ombra;
+  if (live.rivela) {
+    const cache = CacheService.getScriptCache();
+    const salvata = cache.get("FINALE_SCHERMO");
+    let fin = salvata ? JSON.parse(salvata) : null;
+    if (!fin) {
+      fin = calcolaFinale();
+      if (fin) {
+        const json = JSON.stringify(fin);
+        if (json.length < 90000) cache.put("FINALE_SCHERMO", json, 30);
+      }
+    }
+    if (fin) dati.finale = fin;
+  }
+  return jsonOk(dati);
+}
+
+function datiLive() {
   const cache = CacheService.getScriptCache();
   const cached = cache.get("LIVE_DATA");
   if (cached) {
-    return jsonOk(JSON.parse(cached));
+    return JSON.parse(cached);
   }
 
   const ss = getSpreadsheet();
@@ -760,6 +871,10 @@ function handleLive(req) {
   const payload = {
     stato_gioco: cfg.stato_gioco,
     round_aperto: cfg.round_aperto,
+    round_manuale: cfg.round_manuale,
+    fasi_auto: cfg.fasi_auto,
+    prossima_fase_ms: cfg.prossima_fase_ms,
+    durata_ms: cfg.durata_ms,
     fine_gioco: cfg.fine_gioco,
     tempo_residuo_ms: cfg.tempo_residuo_ms,
     totale_step: 10,
@@ -767,7 +882,7 @@ function handleLive(req) {
     squadre_pronte: pronteCount,
     squadre_totali: squadre.length,
     squadre: listaSquadre,
-    evento_ombra: getEventoOmbraAttivo(ss),
+    evento_ombra: getEventoOmbraAttivo(),
     coda_ombra: eventiOmbra.map(e => ({
       id: String(e.id || ""),
       tipo: String(e.tipo || "provocazione"),
@@ -779,7 +894,7 @@ function handleLive(req) {
   };
 
   cache.put("LIVE_DATA", JSON.stringify(payload), CACHE_TTL_LIVE);
-  return jsonOk(payload);
+  return payload;
 }
 
 function handleAdmin(req) {
@@ -806,7 +921,8 @@ function handleAdmin(req) {
           if (!Number.isInteger(r0) || r0 < 1 || r0 > 5) return jsonErr("FORMATO_NON_VALIDO");
           roundIniziale = r0;
         } else if (cfg.round_aperto === 0) {
-          roundIniziale = 5;
+          // Fasi automatiche: si parte dalla fase 1 e le altre si aprono a tempo.
+          roundIniziale = cfg.fasi_auto ? 1 : 5;
         }
         const durata = cfg.durata_ms || 5400000; // 90 minuti
         const fine = Date.now() + durata;
@@ -932,6 +1048,7 @@ function handleAdmin(req) {
           CacheService.getScriptCache().removeAll(ids);
         }
         invalidaCacheStatica();
+        invalidaCacheSquadre();
         logEvento(ss, 0, "ADMIN_RESET", "Reset completo partita");
         break;
       }
@@ -953,10 +1070,16 @@ function handleAdmin(req) {
 
 function handleFinale(req) {
   if (!verificaSessioneAdmin(req)) return jsonErr("NON_AUTORIZZATO");
+  const fin = calcolaFinale();
+  if (!fin) return jsonErr("CLASSIFICA_NASCOSTA");
+  return jsonOk(fin);
+}
 
+/** Classifica e riepilogo: null finché la regia non ha premuto RIVELA. */
+function calcolaFinale() {
   const ss = getSpreadsheet();
   const cfg = getConfigMap(ss);
-  if (!cfg.rivela_classifica) return jsonErr("CLASSIFICA_NASCOSTA");
+  if (!cfg.rivela_classifica) return null;
 
   const squadre = readSheetObjects(ss, "Squadre");
   const sfide = readStatic(ss, "Sfide");
@@ -1056,8 +1179,8 @@ function handleFinale(req) {
       };
     });
 
-  return jsonOk({
+  return {
     classifica: classifica,
     riepilogo_sfide: riepilogoSfide
-  });
+  };
 }

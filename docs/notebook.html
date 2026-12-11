@@ -1033,6 +1033,37 @@
   <!-- TOAST FEEDBACK -->
   <div id="toastBox" class="toast-box hidden"></div>
 
+  <script>
+    /* ======================================================================
+       RIENTRO DOPO UN RICARICAMENTO
+       Il telefono si ricorda squadra, codice e server dell'ultimo QR aperto.
+       Se la pagina si riapre senza questi dati (ricarica, scheda riaperta,
+       link copiato male) torna da sola al terminale della squadra.
+       Per vedere la demo su un telefono che ha già giocato: notebook.html?demo=1
+       ====================================================================== */
+    const CHIAVE_ULTIMA_SQUADRA = "his_ultima_squadra";
+    let RIENTRO_IN_CORSO = false;
+    (function ricordaSquadra() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const k = p.get("k") || p.get("token");
+        if (k) {
+          localStorage.setItem(CHIAVE_ULTIMA_SQUADRA, JSON.stringify({
+            t: p.get("t") || p.get("team") || "", k: k, srv: p.get("srv") || ""
+          }));
+        } else if (!p.has("demo")) {
+          const s = JSON.parse(localStorage.getItem(CHIAVE_ULTIMA_SQUADRA) || "null");
+          if (s && s.t && s.k) {
+            const q = new URLSearchParams({ t: s.t, k: s.k });
+            if (s.srv) q.set("srv", s.srv);
+            RIENTRO_IN_CORSO = true;
+            document.documentElement.style.visibility = "hidden";
+            window.location.replace(window.location.pathname + "?" + q.toString());
+          }
+        }
+      } catch (e) { /* localStorage non disponibile: si resta sulla pagina */ }
+    })();
+  </script>
   <script src="assets/config.js"></script>
   <script>
     /* ======================================================================
@@ -1244,6 +1275,7 @@
        INIZIALIZZAZIONE
        ====================================================================== */
     function init() {
+      if (RIENTRO_IN_CORSO) return;
       const avatarSvg = buildTeamAvatarSVG(TEAM_ID, getTeamColor(TEAM_ID));
       document.getElementById("hudAvatar").innerHTML = avatarSvg;
       document.getElementById("onbAvatar").innerHTML = avatarSvg;
@@ -1316,7 +1348,11 @@
           renderTutto();
           return true;
         }
-        if (resp && resp.error === "TOKEN_NON_VALIDO") mostraToast(messaggioErrore("TOKEN_NON_VALIDO"));
+        if (resp && resp.error === "TOKEN_NON_VALIDO") {
+          mostraToast(messaggioErrore("TOKEN_NON_VALIDO"));
+          // Codice di una partita vecchia: il telefono lo dimentica, così non ci rientra più da solo
+          try { localStorage.removeItem(CHIAVE_ULTIMA_SQUADRA); } catch (e) {}
+        }
       } catch (err) {
         console.warn("Errore sincronizzazione server:", err);
         erroriSyncDiFila++;
@@ -1849,6 +1885,7 @@
         return;
       }
 
+      mostraToast("Invio in corso… non chiudere la pagina.");
       try {
         const resp = await apiCall({
           action: "invia",
@@ -1860,8 +1897,15 @@
           risposta: rispostaNorm
         });
         if (resp.ok) {
-          mostraToast("Risposta inviata con successo. Nuovo capitolo del Dossier decifrato.");
-          await sincronizzaConServer();
+          // Si mostra subito "inviata" senza aspettare il secondo giro col server
+          const sfOk = appState.sfide.find(s => s.posizione === posizione);
+          if (sfOk) {
+            sfOk.inviata = true;
+            sfOk.risposta_inviata = rispostaNorm;
+          }
+          renderTutto();
+          mostraToast("Risposta inviata ✓ Nuovo capitolo del Dossier in arrivo.");
+          sincronizzaConServer();
         } else {
           mostraToast(messaggioErrore(resp.error));
           if (resp.error === "GIA_INVIATA") await sincronizzaConServer();
@@ -1963,6 +2007,7 @@
         return;
       }
 
+      mostraToast("Richiesta dell'aiuto in corso…");
       try {
         const resp = await apiCall({
           action: "aiuto",
@@ -1973,8 +2018,15 @@
           posizione: posizione
         });
         if (resp.ok) {
+          // L'aiuto arriva già nella risposta: si mostra subito, poi si riallinea col server
+          const sfA = appState.sfide.find(s => s.posizione === posizione);
+          if (sfA && resp.data && resp.data.testo !== undefined) {
+            sfA.aiuti = (sfA.aiuti || []).filter(x => x.livello !== resp.data.livello);
+            sfA.aiuti.push({ livello: resp.data.livello, costo: resp.data.costo, testo: resp.data.testo });
+            renderTutto();
+          }
           mostraToast("Aiuto sbloccato!");
-          await sincronizzaConServer();
+          sincronizzaConServer();
         } else {
           mostraToast(messaggioErrore(resp.error));
         }

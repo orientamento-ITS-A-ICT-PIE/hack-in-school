@@ -541,6 +541,56 @@ def esegui(args: argparse.Namespace) -> int:
         vuote = all(len(fogli[n]) == 1 for n in ("Risposte", "Risposte_bonus", "Aiuti"))
         controlla("B12", vuote, "Risposte, bonus e aiuti svuotati nel Foglio", {n: len(fogli[n]) for n in ("Risposte", "Risposte_bonus", "Aiuti")})
 
+    # ------------------------------------------------------------ 9b. fasi automatiche e schermo (11/12)
+    print("\n== 9b. Fasi automatiche, schermo senza PIN, cache dello stato (N01-N06)")
+    r = api(action="schermo")
+    d = r.get("data", {})
+    controlla("N01", r.get("ok") and "coda_ombra" not in d and "squadre" in d,
+              "Schermo senza PIN: squadre sì, messaggi OMBRA in coda no", r)
+    testo = json.dumps(d)
+    controlla("N01", not any(tok[t] in testo for t in tok) and "corretta" not in testo,
+              "Schermo: nessun token e nessuna correttezza", d)
+    if emu:
+        FASE = 90 * 60 * 1000 // 5
+        r = admin("start")
+        live = api(action="live", sessione=ses)["data"]
+        controlla("N02", r.get("ok") and live["round_aperto"] == 1 and live["fasi_auto"] is True
+                  and abs(live["prossima_fase_ms"] - FASE) < 5000,
+                  "START senza fase: si apre solo la fase 1, la 2 tra 18'", live)
+        avanza(FASE + 5000)
+        live = api(action="live", sessione=ses)["data"]
+        controlla("N03", live["round_aperto"] == 2, "Dopo 18' di gioco si apre da sola la fase 2", live)
+        st = sq(1, "stato")["data"]
+        aperte = {s["fase"]: s["aperta"] for s in st["sfide"]}
+        controlla("N03", aperte.get(2) is True and aperte.get(3) is False,
+                  "Il telefono vede la fase 2 aperta e la 3 chiusa", aperte)
+        pos_f2 = next(p for p, a in assegn[1].items() if int(a["fase"]) == 2)
+        r = sq(1, "invia", posizione=pos_f2, risposta=giusta(1, pos_f2))
+        st = sq(1, "stato")["data"]
+        inviata = next(s["inviata"] for s in st["sfide"] if s["posizione"] == pos_f2)
+        controlla("N04", r.get("ok") and inviata is True,
+                  "Subito dopo l'invio lo stato (in cache) mostra la sfida inviata", (r, inviata))
+        admin("pause")
+        avanza(2 * FASE)
+        live = api(action="live", sessione=ses)["data"]
+        controlla("N05", live["stato_gioco"] == "pausa" and live["round_aperto"] == 2,
+                  "In pausa le fasi non avanzano", live)
+        admin("resume")
+        r = admin("round", 4)
+        live = api(action="live", sessione=ses)["data"]
+        controlla("N05", r.get("ok") and live["round_aperto"] == 4
+                  and abs(live["prossima_fase_ms"] - (4 * FASE - (FASE + 5000))) < 5000,
+                  "La regia può aprire prima la fase 4; la 5 arriva comunque a tempo", live)
+        admin("stop")
+        admin("rivela")
+        avanza(5000)
+        r = api(action="schermo")
+        d = r.get("data", {})
+        controlla("N06", r.get("ok") and d.get("rivela") and d.get("finale", {}).get("classifica"),
+                  "Dopo RIVELA lo schermo riceve anche la classifica", d)
+    else:
+        salta("N02", "le fasi a tempo si provano con l'emulatore (orologio spostabile)")
+
     # ------------------------------------------------------------ 10. blocco login (alla fine: blocca la regia)
     print("\n== 10. Blocco del PIN regia (B02)")
     if emu or args.lunghi:

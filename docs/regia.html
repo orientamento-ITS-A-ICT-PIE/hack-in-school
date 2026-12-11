@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>REGIA — HACK/IN/SCHOOL</title>
+  <script>
+    // Pagina della REGIA (da NON proiettare): comandi, PIN e console OMBRA.
+    // Apre gm.html con ?vista=regia e conserva gli altri parametri (es. &srv=prova).
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      p.set("vista", "regia");
+      window.location.replace("gm.html?" + p.toString());
+    })();
+  </script>
+</head>
+<body style="background:#000;color:#fff;font-family:monospace;padding:24px">
+  Apertura della regia… Se non succede nulla, <a style="color:#49E2B2" href="gm.html?vista=regia">tocca qui</a>.
+</body>
+</html>

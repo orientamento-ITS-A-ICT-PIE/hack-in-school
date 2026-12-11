@@ -759,6 +759,20 @@
       transform-origin: center;
       animation: itsBlink 4.2s infinite;
     }
+    /* --- DUE VISTE: SCHERMO (proiettore, senza comandi) e REGIA (regia.html, non proiettare) --- */
+    body.vista-schermo .solo-regia { display: none !important; }
+    body.vista-regia .ombra-hijack-overlay { display: none !important; }
+    .gm-fase-prossima { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+    .ombra-in-onda {
+      margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--its-magenta);
+      font-size: 0.85rem; color: #fff;
+    }
+    .vista-regia-avviso { display: none; }
+    body.vista-regia .vista-regia-avviso {
+      display: block;
+      background: #FFD166; color: #000; font-weight: 800; font-size: 0.8rem;
+      text-align: center; padding: 6px 10px; letter-spacing: .04em;
+    }
   </style>
 </head>
 <body>
@@ -820,8 +834,9 @@
           <span id="readyCounter" class="gm-stat-val">0 / 24</span>
         </div>
         <div class="gm-stat-pill">
-          <span class="gm-stat-label">Round Aperto</span>
+          <span class="gm-stat-label">Fase aperta</span>
           <span id="roundHud" class="gm-stat-val">5 / 5</span>
+          <span id="faseProssima" class="gm-fase-prossima"></span>
         </div>
         <div class="timer-box">
           <div class="timer-label">TEMPO RESIDUO</div>
@@ -830,8 +845,12 @@
       </div>
     </header>
 
+    <div class="vista-regia-avviso solo-regia" id="avvisoRegia">
+      PAGINA DELLA REGIA: NON PROIETTARLA. Sul proiettore apri gm.html (senza PIN).
+    </div>
+
     <!-- BARRA COMANDI REGIA -->
-    <section class="gm-controls-bar" aria-label="Comandi Regia">
+    <section class="gm-controls-bar solo-regia" aria-label="Comandi Regia">
       <div class="gm-btn-group">
         <button id="btnStart" class="cyber-btn cyber-btn-primary" onclick="inviaComando('start')">
           ▶ AVVIA GARA (90')
@@ -848,7 +867,7 @@
       </div>
 
       <div class="gm-btn-group">
-        <label for="roundSelect" style="font-size:0.78rem; color:var(--text-muted);">ROUND:</label>
+        <label for="roundSelect" style="font-size:0.78rem; color:var(--text-muted);" title="Le fasi si aprono da sole ogni 18 minuti. Qui puoi aprirle prima.">APRI SUBITO:</label>
         <select id="roundSelect" class="gm-round-select" onchange="cambiaRound(this.value)">
           <option value="1">Fase 1</option>
           <option value="2">Fasi 1–2</option>
@@ -879,7 +898,7 @@
     <main class="gm-main">
 
       <!-- CONSOLE OMBRA -->
-      <section id="ombraConsole" class="cyber-panel ombra-drawer hidden">
+      <section id="ombraConsole" class="cyber-panel ombra-drawer solo-regia hidden">
         <div class="ombra-drawer-head">
           <h2 style="font-size:1.05rem; color:var(--its-magenta);">
             // TRASMISSIONI OMBRA — INTERFERENZA MONITOR
@@ -895,6 +914,7 @@
               EVENTI IN CODA (da scheda <code>Eventi_OMBRA</code>)
             </div>
             <div id="ombraQueueList" class="ombra-queue-list"></div>
+            <div id="ombraInOnda" class="ombra-in-onda hidden"></div>
           </div>
 
           <div class="ombra-custom-form">
@@ -1007,6 +1027,10 @@
         document.body.appendChild(b);
       });
     }
+    // regia.html apre questa pagina con ?vista=regia: comandi, PIN e console OMBRA.
+    // Senza ?vista=regia è lo SCHERMO da proiettare: niente PIN, niente comandi.
+    const VISTA_REGIA = new URLSearchParams(window.location.search).get("vista") === "regia";
+    let ultimoStatoRicevutoMs = 0;
     const SESSION_KEY = "his_admin_session";
     let sessioneAdmin = sessionStorage.getItem(SESSION_KEY) || "";
     let MODALITA = "demo";            // "demo" (simulata) oppure "live" (partita reale)
@@ -1202,6 +1226,9 @@
 
     function avviaMonitorLive() {
       MODALITA = "live";
+      document.body.classList.toggle("vista-regia", VISTA_REGIA);
+      document.body.classList.toggle("vista-schermo", !VISTA_REGIA);
+      if (VISTA_REGIA) document.getElementById("ombraConsole").classList.remove("hidden");
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("regiaApp").classList.remove("hidden");
       clearInterval(timerInterval);
@@ -1213,14 +1240,17 @@
     }
 
     async function aggiornaLive() {
-      if (!sessioneAdmin) return;
+      if (VISTA_REGIA && !sessioneAdmin) return;
       try {
-        const resp = await apiCall({ action: "live", sessione: sessioneAdmin });
+        const resp = VISTA_REGIA
+          ? await apiCall({ action: "live", sessione: sessioneAdmin })
+          : await apiCall({ action: "schermo" });
         if (!resp.ok) {
-          if (resp.error === "NON_AUTORIZZATO") esciRegia();
+          if (VISTA_REGIA && resp.error === "NON_AUTORIZZATO") esciRegia();
           return;
         }
         ultimoStatoLive = resp.data;
+        ultimoStatoRicevutoMs = Date.now();
         renderRegia();
       } catch (err) {
         console.warn("Polling live momentaneamente non riuscito:", err);
@@ -1412,6 +1442,16 @@
       const overlay = document.getElementById("ombraOverlay");
       const dati = datiCorrenti();
       const ev = dati && dati.evento_ombra;
+      const inOnda = document.getElementById("ombraInOnda");
+      if (inOnda) {
+        if (ev && Date.now() <= Number(ev.scade_ms)) {
+          const sec = Math.max(0, Math.round((Number(ev.scade_ms) - Date.now()) / 1000));
+          inOnda.textContent = `IN ONDA SULLO SCHERMO (ancora ${sec} s): ${ev.testo}`;
+          inOnda.classList.remove("hidden");
+        } else {
+          inOnda.classList.add("hidden");
+        }
+      }
       if (!ev || Date.now() > Number(ev.scade_ms) || Number(ev.scade_ms) === overlayChiusoScade) {
         overlay.classList.add("hidden");
         return;
@@ -1442,6 +1482,7 @@
       const totali = data.squadre_totali ?? squadre.length;
       document.getElementById("readyCounter").textContent = `${pronte} / ${totali}`;
       document.getElementById("roundHud").textContent = `${data.round_aperto} / 5`;
+      aggiornaFaseProssima();
       document.getElementById("roundSelect").value = String(data.round_aperto);
 
       document.getElementById("btnStart").disabled = (data.stato_gioco === "in_corso");
@@ -1456,7 +1497,14 @@
         document.getElementById("liveSection").classList.add("hidden");
         document.getElementById("finaleSection").classList.remove("hidden");
         if (MODALITA === "live") {
-          if (!finaleCaricata) caricaClassificaFinale();
+          if (!VISTA_REGIA) {
+            // Lo schermo riceve la classifica insieme ai dati (azione "schermo"), senza PIN
+            if (!finaleCaricata && data.finale) {
+              finaleCaricata = true;
+              const classifica = (data.finale.classifica || []).map(r => ({ ...r, team: r.team_id }));
+              disegnaFinale(classifica, data.finale.riepilogo_sfide || []);
+            }
+          } else if (!finaleCaricata) caricaClassificaFinale();
         } else {
           renderClassificaFinale();
         }
@@ -1470,8 +1518,25 @@
       aggiornaTimerLocale();
     }
 
+    // "Fase 3 tra 05:12": calcolato dal server (prossima_fase_ms), scalato qui ogni 250 ms
+    function aggiornaFaseProssima() {
+      const el = document.getElementById("faseProssima");
+      const d = datiCorrenti();
+      if (!el) return;
+      if (!d || MODALITA !== "live" || !d.prossima_fase_ms || d.round_aperto >= 5) {
+        el.textContent = d && MODALITA === "live" && d.fasi_auto && d.stato_gioco === "attesa" ? "si aprono da sole ogni 18'" : "";
+        return;
+      }
+      const passati = d.stato_gioco === "in_corso" ? Date.now() - ultimoStatoRicevutoMs : 0;
+      const ms = Math.max(0, d.prossima_fase_ms - passati);
+      const mm = String(Math.floor(ms / 60000)).padStart(2, "0");
+      const ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, "0");
+      el.textContent = `fase ${d.round_aperto + 1} tra ${mm}:${ss}` + (d.stato_gioco === "pausa" ? " (in pausa)" : "");
+    }
+
     function aggiornaTimerLocale() {
       renderOmbraOverlay();
+      aggiornaFaseProssima();
       const dati = datiCorrenti();
       if (!dati) return;
       const el = document.getElementById("timerDisplay");
@@ -1598,8 +1663,13 @@
       `).join("");
     }
 
-    // Se la regia era già collegata in questa scheda, riprende la partita reale
-    if (sessioneAdmin && API_URL) {
+    if (VISTA_REGIA) {
+      document.title = "REGIA — HACK/IN/SCHOOL (non proiettare)";
+      document.querySelector(".gm-login-kicker").textContent = "ITS ACADEMY ICT PIEMONTE // REGIA (NON PROIETTARE)";
+      // Se la regia era già collegata in questa scheda, riprende la partita reale
+      if (sessioneAdmin && API_URL) avviaMonitorLive();
+    } else if (API_URL) {
+      // Schermo da proiettare: si collega da solo, senza PIN e senza comandi
       avviaMonitorLive();
     }
   </script>
